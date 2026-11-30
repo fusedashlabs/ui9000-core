@@ -58,8 +58,12 @@ export function classChoiceRequest(input: {
   profile: DataProfile;
   intent: string;
   askNamedChart: boolean;
+  /** The host's charts. Families that need a chart the host lacks are not offered. */
+  catalogIds?: ReadonlySet<string>;
 }): JevChartRequest {
-  const families = chartFamiliesFor(input.profile, input.columns, intentFrom(input.intent));
+  // The family gates read column names from `key`, not `name`.
+  const keyed = input.columns.map((column) => ({ role: column.role, key: column.name }));
+  const families = chartFamiliesFor(input.profile, keyed, intentFrom(input.intent), input.catalogIds);
   const criteria: Record<string, string> = {};
   for (const family of families) {
     if (!criteria[family.main]) criteria[family.main] = family.question;
@@ -89,10 +93,13 @@ export function markChoiceRequest(input: {
   profile: DataProfile;
   intent: string;
   family: ChartFamily;
+  /** The host's charts. Alternatives it cannot draw are not offered. */
+  catalogIds?: ReadonlySet<string>;
 }): JevChartRequest {
   const criteria: Record<string, string> = {};
   criteria[input.family.main] = input.family.question;
   for (const alt of input.family.alternatives) {
+    if (input.catalogIds && !input.catalogIds.has(alt.id)) continue;
     const role = chartRole(alt.id);
     const base = role ? `${role.role} ${role.data}` : input.family.question;
     criteria[alt.id] = `${base} ${alt.when}`;

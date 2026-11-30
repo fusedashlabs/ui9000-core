@@ -63,6 +63,7 @@ export async function resolveJev(input: {
         profile: input.profile,
         intent: input.intent,
         askNamedChart: !input.requestedChart,
+        catalogIds: input.catalogIds,
       }),
     );
   } catch {
@@ -149,6 +150,7 @@ async function pickMark(
     profile: input.profile,
     intent: input.intent,
     family,
+    catalogIds: input.catalogIds,
   });
   try {
     const response = await input.ask(request);
