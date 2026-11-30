@@ -42,6 +42,13 @@ describe('discussChart', () => {
     );
   });
 
+  it('names the chord flow by its words and its chartType key', () => {
+    expect(resolveChartName('chord flow')).toBe('chord-flow-chart');
+    expect(resolveChartName('chordFlowChart')).toBe('chord-flow-chart');
+    expect(chartNamedByWords('Show where each source ends up as a chord flow.')).toBe('chord-flow-chart');
+    expect(chartNamedByWords('Show the moves as a sankey.')).toBe('sankey-chart');
+  });
+
   it('keeps a named flow sankey in the flow group', () => {
     const discussion = discussChart({
       profile: { hasLinks: true, hasNodes: true, hasNumericMetric: true, rowCount: 6 },

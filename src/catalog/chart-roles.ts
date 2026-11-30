@@ -205,6 +205,13 @@ export const CHART_ROLES = {
     data: 'Links between stages, or one category column per stage, a value, and an optional severity.',
     visual: 'Stage columns joined by severity-coloured ribbons. Each node shows its count and share.',
   },
+  'chord-flow-chart': {
+    id: 'chord-flow-chart',
+    chartTypeKeys: ['chordFlowChart'],
+    role: 'Show where each source ends up among a few outcomes, as one disc.',
+    data: 'Source, target, and a value.',
+    visual: 'Sources round the left of a disc, targets round the right, a ribbon as wide as the flow between each pair.',
+  },
   'waterfall-chart': {
     id: 'waterfall-chart',
     chartTypeKeys: ['waterfallChart'],
@@ -471,6 +478,10 @@ export const CHART_FAMILIES = [
       {
         id: 'flow-sankey-chart',
         when: 'The flow passes through three or more stages, such as cause to impact.',
+      },
+      {
+        id: 'chord-flow-chart',
+        when: 'A few sources against a few outcomes should read as one disc, each ribbon as wide as its value.',
       },
     ],
   },
