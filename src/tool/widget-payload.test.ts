@@ -1206,6 +1206,45 @@ describe('workspaceWidgetPayload', () => {
   });
 });
 
+describe('chord-flow-chart payload', () => {
+  it('sends the rows as a widget with the source, the target and the value fields', () => {
+    const rows = [
+      { source: 'Identity', target: 'Closed', event_count: 2 },
+      { source: 'Identity', target: 'Closed', event_count: 3 },
+      { source: 'Anomaly', target: 'Waiting', event_count: 2 },
+    ];
+    const payload = workspaceWidgetPayload('chord-flow-chart', 'chordFlowChart', LINK_BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({
+      chartType: 'chordFlowChart',
+      xAxe: ['source'],
+      yAxe: ['event_count'],
+      groupBy: ['target'],
+    });
+    // Rows that share a pair are summed, the way the sankey takes them.
+    expect(payload.data).toEqual([
+      { source: 'Identity', target: 'Closed', event_count: 5 },
+      { source: 'Anomaly', target: 'Waiting', event_count: 2 },
+    ]);
+  });
+});
+
+describe('chord-network-chart payload', () => {
+  it('sends the rows with the source, the target and the value fields, like the sankey', () => {
+    const payload = workspaceWidgetPayload('chord-network-chart', 'chordNetworkChart', LINK_BINDS, [
+      { source: 'Identity', target: 'Closed', event_count: 2 },
+    ]);
+    expect(payload).toMatchObject({
+      chartType: 'chordNetworkChart',
+      xAxe: ['source'],
+      yAxe: ['event_count'],
+      groupBy: ['target'],
+    });
+  });
+});
+
 describe('flow-sankey-chart payload', () => {
   const fourStages = [
     'source,target,event_count,severity',

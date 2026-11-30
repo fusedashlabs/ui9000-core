@@ -1682,6 +1682,163 @@ describe('show_workspace fail-closed', () => {
     });
   });
 
+  const PLAN_CSV = [
+    'task,phase,start_date,end_date,depends_on,owner,progress,hours',
+    'Research,Discover,2026-11-02,2026-11-13,,Mihai,100,40',
+    'Wireframes,Design,2026-11-16,2026-11-27,Research,Julia,60,32',
+    'Build,Develop,2026-11-30,2026-12-18,Wireframes,Andrei,0,120',
+  ].join('\n');
+
+  it('draws tasks with a start and an end as the gantt chart', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', csv: PLAN_CSV },
+      graphContext({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('gantt-chart');
+    expect(result.chartType).toBe('ganttChart');
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as {
+      chartType: string;
+      xAxe: string[];
+      yAxe: string[];
+      groupBy: string[];
+      data: Record<string, unknown>[];
+    };
+    expect(widget.chartType).toBe('ganttChart');
+    expect(widget.xAxe).toEqual(['task', 'start_date', 'end_date', 'depends_on', 'owner']);
+    expect(widget.yAxe).toEqual(['progress', 'hours']);
+    expect(widget.groupBy).toEqual(['phase']);
+    expect(widget.data).toHaveLength(3);
+  });
+
+  it('draws a named gantt chart', async () => {
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', requestedChart: 'gantt', utterance: 'show it as a gantt chart', csv: PLAN_CSV },
+      graphContext(),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('gantt-chart');
+  });
+
+  it('keeps a table with a date and no end off the gantt chart', async () => {
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', csv: 'task,start_date,hours\nA,2026-11-02,4\nB,2026-11-03,6\nC,2026-11-04,2\n' },
+      graphContext(),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).not.toBe('gantt-chart');
+  });
+
+  it('does not draw a gantt chart for start and end columns that hold no dates', async () => {
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', csv: 'task,start,end,hours\nA,soon,later,4\nB,now,never,6\nC,then,after,2\n' },
+      graphContext(),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).not.toBe('gantt-chart');
+  });
+
+  const MOVES_CSV = [
+    'source,target,moves',
+    'Paris,Berlin,12',
+    'Paris,Rome,5',
+    'Madrid,Berlin,7',
+    'Madrid,Rome,9',
+  ].join('\n');
+
+  it('offers Jev the schedule class for a task with a start and an end, and draws the gantt chart it picks', async () => {
+    const asked: string[][] = [];
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', utterance: 'Lay out the plan with its phases.', csv: PLAN_CSV },
+      graphContext({
+        signDataLink: channel.signDataLink,
+        loadDataset: channel.loadDataset,
+        askJev: async (request) => {
+          asked.push(Object.keys(request.questions.chart.criteria));
+          return { answers: { chart: { type: 'choice', choice: 'gantt-chart', confidence: 0.9 } } };
+        },
+      }),
+    );
+    expect(asked[0]).toContain('gantt-chart');
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('gantt-chart');
+    expect(result.trace.chosen).toMatchObject({ id: 'gantt-chart', by: 'jev' });
+    expect(result.chartWhy).toContain('Jev selected gantt chart');
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as { chartType: string; data: unknown[] };
+    expect(widget.chartType).toBe('ganttChart');
+    expect(widget.data).toHaveLength(3);
+  });
+
+  it('does not offer Jev the schedule class for a table without start and end', async () => {
+    const asked: string[][] = [];
+    await handleShowWorkspace(
+      { intent: 'comparison', utterance: 'Compare the teams.', csv: 'team,score\nAlpha,10\nBeta,20\nGamma,5\n' },
+      graphContext({
+        askJev: async (request) => {
+          asked.push(Object.keys(request.questions.chart.criteria));
+          return { answers: { chart: { type: 'choice', choice: 'bar-chart', confidence: 0.9 } } };
+        },
+      }),
+    );
+    expect(asked[0]).not.toContain('gantt-chart');
+  });
+
+  it('offers Jev both chord charts inside the flow class, and draws the one it picks', async () => {
+    const marks: string[][] = [];
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      { intent: 'graph', utterance: 'Where does each source end up?', csv: MOVES_CSV },
+      graphContext({
+        signDataLink: channel.signDataLink,
+        loadDataset: channel.loadDataset,
+        askJev: async (request) => {
+          const offered = Object.keys(request.questions.chart.criteria);
+          if (offered.includes('chord-flow-chart')) {
+            marks.push(offered);
+            return { answers: { chart: { type: 'choice', choice: 'chord-flow-chart', confidence: 0.9 } } };
+          }
+          return { answers: { chart: { type: 'choice', choice: 'sankey-chart', confidence: 0.9 } } };
+        },
+      }),
+    );
+    expect(marks[0]).toEqual(expect.arrayContaining(['sankey-chart', 'chord-flow-chart', 'chord-network-chart']));
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('chord-flow-chart');
+    expect(result.chartType).toBe('chordFlowChart');
+    expect(result.trace.chosen).toMatchObject({ id: 'chord-flow-chart', by: 'jev' });
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as {
+      chartType: string;
+      xAxe: string[];
+      yAxe: string[];
+      groupBy: string[];
+      data: unknown[];
+    };
+    expect(widget).toMatchObject({ chartType: 'chordFlowChart', xAxe: ['source'], yAxe: ['moves'], groupBy: ['target'] });
+    expect(widget.data).toHaveLength(4);
+  });
+
+  it.each([
+    ['chord flow', 'chord-flow-chart', 'chordFlowChart'],
+    ['chord network', 'chord-network-chart', 'chordNetworkChart'],
+  ])('draws a named %s', async (name, component, chartType) => {
+    const result = await handleShowWorkspace(
+      { intent: 'graph', requestedChart: name, utterance: `show it as a ${name}`, csv: MOVES_CSV },
+      graphContext(),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe(component);
+    expect(result.chartType).toBe(chartType);
+  });
+
   it('keeps a free-form adjacency list on the network graph', async () => {
     for (const csv of [
       'source,target\nA,B\nB,C\nC,A\nA,D\nD,E\nE,F\n',
