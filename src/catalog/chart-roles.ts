@@ -212,6 +212,13 @@ export const CHART_ROLES = {
     data: 'Source, target, and a value.',
     visual: 'Sources round the left of a disc, targets round the right, a ribbon as wide as the flow between each pair.',
   },
+  'chord-network-chart': {
+    id: 'chord-network-chart',
+    chartTypeKeys: ['chordNetworkChart'],
+    role: 'Show which of many sources connect to which of many targets.',
+    data: 'Source, target, and a value. Optionally a category for the sources.',
+    visual: 'Nodes in equal slots round a circle, sources left and targets right, a thin line for each connection and a bar for each node.',
+  },
   'waterfall-chart': {
     id: 'waterfall-chart',
     chartTypeKeys: ['waterfallChart'],
@@ -482,6 +489,10 @@ export const CHART_FAMILIES = [
       {
         id: 'chord-flow-chart',
         when: 'A few sources against a few outcomes should read as one disc, each ribbon as wide as its value.',
+      },
+      {
+        id: 'chord-network-chart',
+        when: 'There are tens or hundreds of sources and targets, and which of them connect matters more than how much.',
       },
     ],
   },

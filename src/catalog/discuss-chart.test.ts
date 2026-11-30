@@ -47,6 +47,8 @@ describe('discussChart', () => {
     expect(resolveChartName('chordFlowChart')).toBe('chord-flow-chart');
     expect(chartNamedByWords('Show where each source ends up as a chord flow.')).toBe('chord-flow-chart');
     expect(chartNamedByWords('Show the moves as a sankey.')).toBe('sankey-chart');
+    expect(resolveChartName('chord network')).toBe('chord-network-chart');
+    expect(chartNamedByWords('Show who links to whom as a chord network.')).toBe('chord-network-chart');
   });
 
   it('keeps a named flow sankey in the flow group', () => {
