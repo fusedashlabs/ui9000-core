@@ -232,6 +232,30 @@ export const CHART_ROLES = {
     columns: 'channel,step,outcome,users\nWeb,Signup,Paid,120\nWeb,Signup,Churned,80\nStore,Signup,Paid,60',
     visual: 'Stage columns joined by severity-coloured ribbons. Each node shows its count and share.',
   },
+  'chord-flow-chart': {
+    id: 'chord-flow-chart',
+    chartTypeKeys: ['chordFlowChart'],
+    role: 'Show where each source ends up among a few outcomes, as one disc.',
+    data: 'Source, target, and a value.',
+    columns: 'source,target,moves\nParis,Berlin,12\nParis,Rome,5\nMadrid,Berlin,7\nMadrid,Rome,9',
+    visual: 'Sources round the left of a disc, targets round the right, a ribbon as wide as the flow between each pair.',
+  },
+  'chord-network-chart': {
+    id: 'chord-network-chart',
+    chartTypeKeys: ['chordNetworkChart'],
+    role: 'Show which of many sources connect to which of many targets.',
+    data: 'Source, target, and a value. Optionally a category for the sources.',
+    columns: 'source,target,views\nFrance,French,120\nFrance,English,80\nGermany,German,150\nGermany,English,60',
+    visual: 'Nodes in equal slots round a circle, sources left and targets right, a thin line for each connection and a bar for each node.',
+  },
+  'gantt-chart': {
+    id: 'gantt-chart',
+    chartTypeKeys: ['ganttChart'],
+    role: 'Plan tasks over time: when each starts and ends, in phases, and what waits for what.',
+    data: 'A task, a start date and an end date. Optionally a phase, the tasks it waits for, an assignee, progress and effort.',
+    columns: 'task,phase,start_date,end_date,progress\nResearch,Discover,2026-11-02,2026-11-13,100\nBuild,Develop,2026-11-16,2026-12-04,40',
+    visual: 'A table of the tasks beside bars on a timeline. Milestones are diamonds, dashed lines join a task to what waits for it.',
+  },
   'waterfall-chart': {
     id: 'waterfall-chart',
     chartTypeKeys: ['waterfallChart'],
@@ -522,7 +546,22 @@ export const CHART_FAMILIES = [
         id: 'flow-sankey-chart',
         when: 'The flow passes through three or more stages, such as cause to impact.',
       },
+      {
+        id: 'chord-flow-chart',
+        when: 'A few sources against a few outcomes should read as one disc, each ribbon as wide as its value.',
+      },
+      {
+        id: 'chord-network-chart',
+        when: 'There are tens or hundreds of sources and targets, and which of them connect matters more than how much.',
+      },
     ],
+  },
+  {
+    id: 'schedule',
+    question: 'When does each task start and end, and what waits for what?',
+    data: 'A task, a start date and an end date. Optionally a phase, the tasks it waits for, an assignee, progress and effort.',
+    main: 'gantt-chart',
+    alternatives: [],
   },
   {
     id: 'contribution',

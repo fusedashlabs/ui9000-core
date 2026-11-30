@@ -21,6 +21,51 @@ const mapOnly: DataProfile = {
   rowCount: 40,
 };
 
+describe('classChoiceRequest with the host catalog', () => {
+  const scheduleColumns = [
+    { name: 'task', role: 'category' },
+    { name: 'start_date', role: 'temporal' },
+    { name: 'end_date', role: 'temporal' },
+    { name: 'progress', role: 'metric' },
+  ];
+  const schedule = { hasCategory: true, hasTemporal: true, hasNumericMetric: true, categoryCardinality: 6, rowCount: 6 };
+
+  it('offers the schedule class when the host can draw the gantt chart, and not when it cannot', () => {
+    const ask = (catalogIds: ReadonlySet<string>) =>
+      offeredChartIds(
+        classChoiceRequest({
+          utterance: 'Lay out the plan.',
+          columns: scheduleColumns,
+          profile: schedule,
+          intent: 'comparison',
+          askNamedChart: false,
+          catalogIds,
+        }),
+      );
+    expect(ask(new Set(['gantt-chart', 'bar-chart']))[0]).toBe('gantt-chart');
+    expect(ask(new Set(['bar-chart']))).not.toContain('gantt-chart');
+  });
+});
+
+describe('markChoiceRequest with the host catalog', () => {
+  it('offers only the alternatives the host can draw', () => {
+    const flow = CHART_FAMILIES.find((family) => family.id === 'flow')!;
+    const ask = (catalogIds?: ReadonlySet<string>) =>
+      offeredChartIds(
+        markChoiceRequest({
+          utterance: 'Where does each source end up?',
+          columns: [],
+          profile: {},
+          intent: 'graph',
+          family: flow,
+          catalogIds,
+        }),
+      );
+    expect(ask()).toEqual(['sankey-chart', 'flow-sankey-chart', 'chord-flow-chart', 'chord-network-chart']);
+    expect(ask(new Set(['sankey-chart', 'chord-flow-chart']))).toEqual(['sankey-chart', 'chord-flow-chart']);
+  });
+});
+
 describe('classChoiceRequest', () => {
   it('offers one main per family, not the near-duplicate marks', () => {
     const request = classChoiceRequest({

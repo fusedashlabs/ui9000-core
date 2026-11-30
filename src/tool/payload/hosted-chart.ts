@@ -32,7 +32,7 @@ const LABEL_X = new Set([
 
 const POINTS = new Set(['scatter-plot-chart', 'bubble-chart']);
 const GRID = new Set(['matrix-chart', 'punchcard-chart']);
-const FLOW = new Set(['sankey-chart', 'flow-sankey-chart']);
+const FLOW = new Set(['sankey-chart', 'flow-sankey-chart', 'chord-flow-chart', 'chord-network-chart']);
 const MODEL = new Set([
   'partial-dependence-chart',
   'bias-variance-tradeoff-chart',
@@ -64,6 +64,7 @@ export const NAMED_COLUMN_CHARTS: ReadonlySet<string> = new Set([
   'goals-perimeter',
   'goals-dependency-graph',
   'bipartite-graph',
+  'gantt-chart',
   'goals-insights',
   'reasoning-orchestration-graph',
 ]);
