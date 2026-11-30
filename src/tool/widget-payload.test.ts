@@ -1231,6 +1231,20 @@ describe('chord-flow-chart payload', () => {
   });
 });
 
+describe('chord-network-chart payload', () => {
+  it('sends the rows with the source, the target and the value fields, like the sankey', () => {
+    const payload = workspaceWidgetPayload('chord-network-chart', 'chordNetworkChart', LINK_BINDS, [
+      { source: 'Identity', target: 'Closed', event_count: 2 },
+    ]);
+    expect(payload).toMatchObject({
+      chartType: 'chordNetworkChart',
+      xAxe: ['source'],
+      yAxe: ['event_count'],
+      groupBy: ['target'],
+    });
+  });
+});
+
 describe('flow-sankey-chart payload', () => {
   const fourStages = [
     'source,target,event_count,severity',
