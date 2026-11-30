@@ -61,6 +61,7 @@ export function dataRolesForChart(id: string): CatalogDataRole[] {
     id === 'goals-perimeter' ||
     id === 'goals-dependency-graph' ||
     id === 'bipartite-graph' ||
+    id === 'gantt-chart' ||
     id === 'goals-insights' ||
     id === 'reasoning-orchestration-graph'
   ) {

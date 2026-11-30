@@ -1651,6 +1651,57 @@ describe('show_workspace fail-closed', () => {
     });
   });
 
+  const PLAN_CSV = [
+    'task,phase,start_date,end_date,depends_on,owner,progress,hours',
+    'Research,Discover,2026-11-02,2026-11-13,,Mihai,100,40',
+    'Wireframes,Design,2026-11-16,2026-11-27,Research,Julia,60,32',
+    'Build,Develop,2026-11-30,2026-12-18,Wireframes,Andrei,0,120',
+  ].join('\n');
+
+  it('draws tasks with a start and an end as the gantt chart', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', csv: PLAN_CSV },
+      graphContext({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('gantt-chart');
+    expect(result.chartType).toBe('ganttChart');
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as {
+      chartType: string;
+      xAxe: string[];
+      yAxe: string[];
+      groupBy: string[];
+      data: Record<string, unknown>[];
+    };
+    expect(widget.chartType).toBe('ganttChart');
+    expect(widget.xAxe).toEqual(['task', 'start_date', 'end_date', 'depends_on', 'owner']);
+    expect(widget.yAxe).toEqual(['progress', 'hours']);
+    expect(widget.groupBy).toEqual(['phase']);
+    expect(widget.data).toHaveLength(3);
+  });
+
+  it('draws a named gantt chart', async () => {
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', requestedChart: 'gantt', utterance: 'show it as a gantt chart', csv: PLAN_CSV },
+      graphContext(),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('gantt-chart');
+  });
+
+  it('keeps a table with a date and no end off the gantt chart', async () => {
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', csv: 'task,start_date,hours\nA,2026-11-02,4\nB,2026-11-03,6\nC,2026-11-04,2\n' },
+      graphContext(),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).not.toBe('gantt-chart');
+  });
+
   it('keeps a free-form adjacency list on the network graph', async () => {
     for (const csv of [
       'source,target\nA,B\nB,C\nC,A\nA,D\nD,E\nE,F\n',
