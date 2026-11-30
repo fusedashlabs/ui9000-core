@@ -21,7 +21,7 @@ function widgetChartIds(): Map<string, string[]> {
 }
 
 /** Widgets charts core does not select yet. The PR that adds one to CHART_ROLES removes it here. */
-const PENDING_IN_CORE: string[] = [];
+const PENDING_IN_CORE: string[] = ['chord-network-chart'];
 
 describe('chart roles', () => {
   const widgets = widgetChartIds();
@@ -150,10 +150,13 @@ describe('chart roles', () => {
     );
   });
 
-  it('keeps sankey as the flow main, with the multi-stage flow sankey as its alternative', () => {
+  it('keeps sankey as the flow main, with the multi-stage flow sankey and the chord flow as its alternatives', () => {
     const drawings = drawingsFor('sankey-chart');
     expect(drawings?.family.id).toBe('flow');
-    expect(drawings?.alternatives.map((role) => role.id)).toEqual(['flow-sankey-chart']);
+    expect(drawings?.alternatives.map((role) => role.id)).toEqual(['flow-sankey-chart', 'chord-flow-chart']);
+    expect(drawingsFor('chord-flow-chart')).toBeUndefined();
+    expect(familiesForChart('chord-flow-chart').map((family) => family.id)).toEqual(['flow']);
+    expect(CHART_ROLES['chord-flow-chart'].chartTypeKeys).toEqual(['chordFlowChart']);
     expect(drawingsFor('flow-sankey-chart')).toBeUndefined();
     expect(familiesForChart('flow-sankey-chart').map((family) => family.id)).toEqual(['flow']);
     const flow = CHART_FAMILIES.find((family) => family.id === 'flow');
