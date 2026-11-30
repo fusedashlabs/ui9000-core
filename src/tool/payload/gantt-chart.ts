@@ -54,12 +54,6 @@ export function ganttChartPayload(
   };
 }
 
-/** True when the rows name a task, a start and an end, and some start can be read. */
-export function ganttChartFits(payload: unknown): boolean {
-  if (!Array.isArray(payload)) return false;
-  return readColumns(payload.filter(isRecord)) !== null;
-}
-
 function readColumns(rows: Record<string, unknown>[]): Columns | null {
   if (rows.length === 0) return null;
   const keys = Object.keys(rows[0]!);
@@ -103,8 +97,4 @@ function trimEmpty(list: string[]): string[] {
 function words(key: string): string {
   const spaced = key.replace(/[_-]+/g, ' ').trim();
   return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : key;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
