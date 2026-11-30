@@ -51,6 +51,28 @@ describe('discussChart', () => {
     expect(chartNamedByWords('Show who links to whom as a chord network.')).toBe('chord-network-chart');
   });
 
+  it('names the gantt chart by its words and its chartType key', () => {
+    expect(resolveChartName('gantt')).toBe('gantt-chart');
+    expect(resolveChartName('ganttChart')).toBe('gantt-chart');
+    expect(chartNamedByWords('Lay the plan out as a gantt chart.')).toBe('gantt-chart');
+  });
+
+  it('offers the schedule family for a task with a start and an end, only when the host can draw it', () => {
+    const profile: DataProfile = { hasCategory: true, hasTemporal: true, hasNumericMetric: true, rowCount: 6 };
+    const columns = [
+      { role: 'category', key: 'task' },
+      { role: 'temporal', key: 'start_date' },
+      { role: 'temporal', key: 'end_date' },
+      { role: 'metric', key: 'progress' },
+    ];
+    const withGantt = new Set([...catalogIds, 'gantt-chart']);
+    expect(chartFamiliesFor(profile, columns, 'comparison', withGantt)[0]?.id).toBe('schedule');
+    expect(chartFamiliesFor(profile, columns, 'comparison', catalogIds).map((f) => f.id)).not.toContain('schedule');
+    expect(
+      chartFamiliesFor(profile, [{ role: 'category', key: 'task' }, { role: 'temporal', key: 'start_date' }], 'comparison', withGantt).map((f) => f.id),
+    ).not.toContain('schedule');
+  });
+
   it('keeps a named flow sankey in the flow group', () => {
     const discussion = discussChart({
       profile: { hasLinks: true, hasNodes: true, hasNumericMetric: true, rowCount: 6 },

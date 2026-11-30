@@ -14,6 +14,7 @@ import type { ClassifiedColumn } from '../profiler/roles.js';
 import type { DataProfile } from '../spec/data-profile.js';
 import { INTENTS, type Intent } from '../spec/intent.js';
 import { namesOrchestration } from '../profiler/orchestration-columns.js';
+import { namesSchedule } from '../profiler/schedule-columns.js';
 import { CHART_FAMILIES, CHART_ROLES, type ChartFamily, type ChartId, chartLabel, chartRole, familiesForChart } from './chart-roles.js';
 
 export type ChartDiscussion = {
@@ -52,6 +53,7 @@ export type ChartDiscussion = {
 const INTENT_PREFERENCE: Record<Intent, readonly string[]> = {
   spatial: ['spatial'],
   comparison: [
+    'schedule',
     'category-magnitude',
     'distribution',
     'two-measures',
@@ -359,6 +361,7 @@ function eligibleFamilies(
   ) {
     ids.push('graph');
   }
+  if (counts.schedule) ids.push('schedule');
   if (profile.hasGeo) ids.push('spatial');
   if (profile.hasTemporal && profile.hasNumericMetric) ids.push('ordered-series');
   if (counts.categories >= 2 && counts.metrics >= 1) ids.push('two-way-magnitude');
@@ -394,6 +397,7 @@ type ColumnCounts = {
   goalGroups: boolean;
   insights: boolean;
   orchestration: boolean;
+  schedule: boolean;
 };
 
 /** One row per agent around its goal, or per goal and group with the goals' agents by state. */
@@ -421,6 +425,7 @@ function columnCounts(
       goalGroups: false,
       insights: false,
       orchestration: false,
+      schedule: false,
     };
   }
   const keys = columns.flatMap((column) => (column.key ? [column.key] : []));
@@ -435,6 +440,7 @@ function columnCounts(
     orchestration:
       catalogIds?.has('reasoning-orchestration-graph') === true &&
       namesOrchestration(columns.map((column) => column.key ?? '')),
+    schedule: catalogIds?.has('gantt-chart') === true && namesSchedule(keys),
   };
 }
 
