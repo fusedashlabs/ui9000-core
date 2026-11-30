@@ -1702,6 +1702,16 @@ describe('show_workspace fail-closed', () => {
     expect(result.spec.component).not.toBe('gantt-chart');
   });
 
+  it('does not draw a gantt chart for start and end columns that hold no dates', async () => {
+    const result = await handleShowWorkspace(
+      { intent: 'comparison', csv: 'task,start,end,hours\nA,soon,later,4\nB,now,never,6\nC,then,after,2\n' },
+      graphContext(),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).not.toBe('gantt-chart');
+  });
+
   it('keeps a free-form adjacency list on the network graph', async () => {
     for (const csv of [
       'source,target\nA,B\nB,C\nC,A\nA,D\nD,E\nE,F\n',

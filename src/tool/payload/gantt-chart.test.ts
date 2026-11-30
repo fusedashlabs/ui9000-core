@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ganttChartFits, ganttChartPayload } from './gantt-chart.js';
+import { ganttChartPayload } from './gantt-chart.js';
 
 const rows = [
   { Task: 'Research', Phase: 'Discover', 'Start Date': '2026-11-02', 'End Date': '2026-11-13', Owner: 'Mihai', Done: 100 },
@@ -44,13 +44,5 @@ describe('ganttChartPayload', () => {
     expect(ganttChartPayload({}, [])).toBeNull();
     expect(ganttChartPayload({}, [{ task: 'a', start: '2026-11-02' }])).toBeNull();
     expect(ganttChartPayload({}, [{ task: 'a', start: 'soon', end: 'later' }])).toBeNull();
-  });
-});
-
-describe('ganttChartFits', () => {
-  it('is true for the rows of a schedule and false for anything else', () => {
-    expect(ganttChartFits(rows)).toBe(true);
-    expect(ganttChartFits([{ team: 'a', score: 1 }])).toBe(false);
-    expect(ganttChartFits('rows')).toBe(false);
   });
 });
