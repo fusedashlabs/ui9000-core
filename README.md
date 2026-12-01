@@ -108,7 +108,7 @@ Keep `datasetId` from the result for the next chart on the same table.
 |----------|---------|------|
 | `TYPESAFE_API_KEY` | unset | When set, Jev chooses the chart if the user named none. |
 | `WORKSPACE_DATA_PATH` | shipped demo table | Table used only when the call has no `csv`, `url`, `path`, or `datasetId`. |
-| `MAPBOX_ACCESS_TOKEN` or `MAPBOX_TOKEN` | a public map token | Lets a map draw. Set another token to replace it. |
+| `MAPBOX_ACCESS_TOKEN` or `MAPBOX_TOKEN` | unset | A public map token. The package carries none. |
 | `MCP_BASE_URL` | `https://mcp.ui9000.com` | Where chart data is stored. |
 | `DATA_LINK_TTL_HOURS` | `24` | How long a data link stays valid. Minimum 1. |
 | `MAX_PAYLOAD_SIZE_MB` | `1.5` | Largest table the server will store. |
