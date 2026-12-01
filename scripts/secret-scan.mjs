@@ -13,6 +13,7 @@ const PATTERNS = [
   { name: 'aws access key', re: /AKIA[0-9A-Z]{16}/ },
   { name: 'github token', re: /ghp_[A-Za-z0-9]{36}/ },
   { name: 'npm token', re: /npm_[A-Za-z0-9]{36}/ },
+  { name: 'mapbox token', re: /\b[ps]k\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}/ },
 ];
 
 const hits = [];
