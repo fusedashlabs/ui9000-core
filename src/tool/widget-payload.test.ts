@@ -317,6 +317,47 @@ describe('workspaceWidgetPayload', () => {
     expect(results.reduce((sum, bin) => sum + bin.count, 0)).toBe(5);
   });
 
+  const SAMPLE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21, 22, 30, 31, 32, 33, 34, 35];
+
+  it('keeps each histogram bin at its own place when a bin before it is empty', () => {
+    const payload = workspaceWidgetPayload(
+      'histogram-chart',
+      'histogramChart',
+      [{ role: 'distribution', field: 'score' }],
+      SAMPLE.map((score) => ({ score: String(score) })),
+    ) as {
+      data: Array<{
+        min: number;
+        max: number;
+        optimalBucketCount: number;
+        histogramResults: Array<{ count: number; bucketIndex: number }>;
+      }>;
+    };
+    const root = payload.data[0]!;
+    // 19 values over 0–35 make 5 bins of 7. Nothing falls in 14–21, the third.
+    expect(root.optimalBucketCount).toBe(5);
+    const byIndex = new Map(root.histogramResults.map((bin) => [bin.bucketIndex, bin.count]));
+    const expected = new Map<number, number>();
+    for (const v of SAMPLE) {
+      const index = Math.min(4, Math.floor(v / 7));
+      expected.set(index, (expected.get(index) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(byIndex)).toEqual(Object.fromEntries(expected));
+    expect(byIndex.has(2)).toBe(false);
+    expect(byIndex.get(3)).toBe(2);
+  });
+
+  it('puts a lone far value in the last bin, with the empty ones between left out', () => {
+    const payload = workspaceWidgetPayload(
+      'histogram-chart',
+      'histogramChart',
+      [{ role: 'distribution', field: 'score' }],
+      [{ score: '1' }, { score: '1' }, { score: '1' }, { score: '1' }, { score: '10' }],
+    ) as { data: Array<{ histogramResults: Array<{ bucketIndex: number; count: number }>; optimalBucketCount: number }> };
+    const { histogramResults, optimalBucketCount } = payload.data[0]!;
+    expect(histogramResults.map((bin) => bin.bucketIndex)).toEqual([0, optimalBucketCount - 1]);
+  });
+
   it('draws a health score as the dial and the other measures as cards', () => {
     expect(
       workspaceWidgetPayload(
