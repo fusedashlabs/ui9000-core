@@ -44,13 +44,6 @@ import { datasetFromPayload } from './tool/ingest-table.js';
 export const WORKSPACE_DATA_PATH_ENV = 'WORKSPACE_DATA_PATH';
 
 /**
- * Same public FuseDash charts key mcp-ui bakes as `MCP_MAPBOX_TOKEN`.
- * Maps always have a token on this server — do not require `WORKSPACE_HAS_MAP_TOKEN`.
- */
-export const WORKSPACE_MAPBOX_TOKEN =
-  'REMOVED_MAPBOX_TOKEN';
-
-/**
  * Fill hosted defaults so Cursor/Claude stdio starts with no mcp.json env.
  * Does not mutate the input object.
  */
@@ -62,9 +55,6 @@ export function applyWorkspaceHostDefaults(env: NodeJS.ProcessEnv): NodeJS.Proce
   const base = next.MCP_BASE_URL.trim();
   if (isRemoteDataLinkBase(base)) {
     enableRemotePersist(next);
-  }
-  if (!(next.MAPBOX_ACCESS_TOKEN || next.MAPBOX_TOKEN || '').trim()) {
-    next.MAPBOX_ACCESS_TOKEN = WORKSPACE_MAPBOX_TOKEN;
   }
   return next;
 }

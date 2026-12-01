@@ -126,7 +126,6 @@ export {
 export type { CreateWorkspaceServerOptions, WiredWorkspace } from './workspace-server.js';
 export {
   WORKSPACE_DATA_PATH_ENV,
-  WORKSPACE_MAPBOX_TOKEN,
   applyWorkspaceHostDefaults,
   createWorkspaceServer,
   resolveWorkspaceDataPath,

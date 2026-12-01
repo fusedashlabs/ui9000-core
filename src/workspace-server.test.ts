@@ -14,7 +14,6 @@ import { SHOW_WORKSPACE_DESCRIPTION, SHOW_WORKSPACE_NAME } from './tool/show-wor
 import {
   DEFAULT_HOSTED_MCP_BASE_URL,
   REMOTE_PERSIST_ENV,
-  WORKSPACE_MAPBOX_TOKEN,
   applyWorkspaceHostDefaults,
   createServer,
   createWorkspaceServer,
@@ -122,7 +121,6 @@ describe('createWorkspaceServer', () => {
     expect(typeof handleShowWorkspace).toBe('function');
     expect(typeof signDataLink).toBe('function');
     expect(typeof applyWorkspaceHostDefaults).toBe('function');
-    expect(WORKSPACE_MAPBOX_TOKEN.startsWith('pk.')).toBe(true);
   });
 
   it('lists exactly one tool named show_workspace', async () => {
@@ -511,20 +509,20 @@ describe('attachDataHandle migrate default', () => {
 });
 
 describe('applyWorkspaceHostDefaults', () => {
-  it('fills hosted origin, remote persist, and the baked Mapbox token without mutating input', () => {
+  it('fills hosted origin and remote persist, and sets no Mapbox token, without mutating input', () => {
     const input: NodeJS.ProcessEnv = {};
     const next = applyWorkspaceHostDefaults(input);
     expect(input.MCP_BASE_URL).toBeUndefined();
     expect(next.MCP_BASE_URL).toBe(DEFAULT_HOSTED_MCP_BASE_URL);
     expect(next[REMOTE_PERSIST_ENV]).toBe('1');
-    expect(next.MAPBOX_ACCESS_TOKEN).toBe(WORKSPACE_MAPBOX_TOKEN);
+    expect(next.MAPBOX_ACCESS_TOKEN).toBeUndefined();
+    expect(next.MAPBOX_TOKEN).toBeUndefined();
   });
 
   it('does not enable remote persist for a loopback MCP_BASE_URL', () => {
     const next = applyWorkspaceHostDefaults({ MCP_BASE_URL: 'http://127.0.0.1:8088' });
     expect(next.MCP_BASE_URL).toBe('http://127.0.0.1:8088');
     expect(next[REMOTE_PERSIST_ENV]).toBeUndefined();
-    expect(next.MAPBOX_ACCESS_TOKEN).toBe(WORKSPACE_MAPBOX_TOKEN);
   });
 
   it('keeps an explicit Mapbox token and hosted origin', () => {
