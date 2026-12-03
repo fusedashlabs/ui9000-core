@@ -352,7 +352,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@fusedashlabs/ui9000-workspace@workspace:."
   dependencies:
-    "@fusedashlabs/widgets": "npm:0.11.0"
+    "@fusedashlabs/widgets": "npm:0.12.0"
     "@modelcontextprotocol/ext-apps": "npm:1.7.5"
     "@modelcontextprotocol/sdk": "npm:1.32.2"
     "@types/geojson": "npm:^7946.0.14"
@@ -368,9 +368,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@fusedashlabs/widgets@npm:0.11.0":
-  version: 0.11.0
-  resolution: "@fusedashlabs/widgets@npm:0.11.0"
+"@fusedashlabs/widgets@npm:0.12.0":
+  version: 0.12.0
+  resolution: "@fusedashlabs/widgets@npm:0.12.0"
   dependencies:
     d3: "npm:^7.9.0"
     d3-axis: "npm:^3.0.0"
@@ -392,7 +392,7 @@ __metadata:
   peerDependenciesMeta:
     mapbox-gl:
       optional: true
-  checksum: 10c0/12d6ecc9cd90df2e4d2e796a09cee92f49bdc9eb112dac19137c21ec4ca2caba4f324a555e5a1e3b3031487eac7356d69b86510327e12e5309bea3417f3a3f4c
+  checksum: 10c0/fda1e0fea6274b7f0f3216682c5ed8fb363667d32a60f28abd668925be9c37277508703187c0bc807c9447a7f539f8c9dad1837c0ddbb918c7b330b1609d76c8
   languageName: node
   linkType: hard
 
