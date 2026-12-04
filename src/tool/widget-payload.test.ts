@@ -1286,6 +1286,52 @@ describe('chord-network-chart payload', () => {
   });
 });
 
+describe('dot-strip-chart payload', () => {
+  const DOT_BINDS = [
+    { role: 'x', field: 'month' },
+    { role: 'series', field: 'sector' },
+    { role: 'y', field: 'change' },
+  ];
+
+  it('sends the period and the category as xAxe and the change as yAxe, rows as they came', () => {
+    const rows = [
+      { month: '2026-02', sector: 'Energy', change: -0.3 },
+      { month: '2026-01', sector: 'Energy', change: 0.8 },
+      { month: '2026-01', sector: 'Tech', change: -0.4 },
+      { month: '2026-01', sector: 'Tech', change: 0.2 },
+    ];
+    const payload = workspaceWidgetPayload('dot-strip-chart', 'dotStripChart', DOT_BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({
+      chartType: 'dotStripChart',
+      xAxe: ['month', 'sector'],
+      yAxe: ['change'],
+    });
+    expect(payload).not.toHaveProperty('groupBy');
+    // A change is against the previous period, so repeated rows are not summed or reordered.
+    expect(payload.data).toEqual(rows);
+  });
+
+  it('finds the period, the category and the change without binds', () => {
+    const payload = workspaceWidgetPayload('dot-strip-chart', 'dotStripChart', [], [
+      { quarter: 'Q1', team: 'North', delta: 1.5 },
+      { quarter: 'Q2', team: 'North', delta: -0.5 },
+    ]);
+    expect(payload).toMatchObject({ chartType: 'dotStripChart', xAxe: ['quarter', 'team'], yAxe: ['delta'] });
+  });
+
+  it('draws nothing without a category beside the period', () => {
+    expect(
+      workspaceWidgetPayload('dot-strip-chart', 'dotStripChart', [], [
+        { quarter: 'Q1', delta: 1.5 },
+        { quarter: 'Q2', delta: -0.5 },
+      ]),
+    ).toBeNull();
+  });
+});
+
 describe('arc-diagram-chart payload', () => {
   const ARC_BINDS = [
     { role: 'source', field: 'source' },

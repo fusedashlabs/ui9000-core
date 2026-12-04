@@ -424,6 +424,14 @@ export const CHART_ROLES = {
     columns: 'time,requests\n2026-11-01T00:00,120\n2026-11-01T01:00,135\n2026-11-01T02:00,128\n2026-11-01T03:00,150',
     visual: 'Aggregated line with gradient fill plus jittered markers.',
   },
+  'dot-strip-chart': {
+    id: 'dot-strip-chart',
+    chartTypeKeys: ['dotStripChart'],
+    role: 'Show which categories rose and which fell in each period, and whether more rose than fell.',
+    data: 'A period (a date or a label), a category, and its change against the previous period in percent points. One row per category per period.',
+    columns: 'month,sector,change\n2026-01,Energy,0.8\n2026-01,Tech,-0.4\n2026-01,Banks,0.2\n2026-02,Energy,-0.3\n2026-02,Tech,1.1\n2026-02,Banks,-0.6',
+    visual: 'A column per period, a square per category stacked up when it rose and down when it fell, shaded by how much. A line follows rising minus falling.',
+  },
   'partial-dependence-chart': {
     id: 'partial-dependence-chart',
     chartTypeKeys: ['partialDependenceChart'],
@@ -498,6 +506,10 @@ export const CHART_FAMILIES = [
       { id: 'spark-line-chart', when: 'The x is datetime and the reading should stay compact.' },
       { id: 'spark-area-chart', when: 'Compact datetime series with a fill to zero.' },
       { id: 'scatter-sparkline-chart', when: 'The datetime line should keep the raw points visible.' },
+      {
+        id: 'dot-strip-chart',
+        when: 'Many categories each have a change against the previous period, and the reading is how many rose against how many fell in each period, not one line per category.',
+      },
       {
         id: 'bar-chart',
         when: 'The ordered x is a short list of categories and the reading is a comparison, not a slope.',

@@ -2171,6 +2171,31 @@ describe('show_workspace fail-closed', () => {
     ]);
   });
 
+  it('draws a named dot strip with the period and the category as xAxe and the change as yAxe', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      {
+        intent: 'comparison',
+        requestedChart: 'dot strip',
+        utterance: 'show which sectors rose and fell each month as a dot strip',
+        csv: CHART_ROLES['dot-strip-chart'].columns,
+      },
+      context({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('dot-strip-chart');
+    expect(result.chartType).toBe('dotStripChart');
+    expect(result.spec.binds).toEqual([
+      { role: 'x', field: 'month' },
+      { role: 'series', field: 'sector' },
+      { role: 'y', field: 'change' },
+    ]);
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as Record<string, unknown>;
+    expect(widget).toMatchObject({ chartType: 'dotStripChart', xAxe: ['month', 'sector'], yAxe: ['change'] });
+    expect(widget.data).toHaveLength(6);
+  });
+
   it('draws the chart Jev selects when the user did not name one', async () => {
     const result = await handleShowWorkspace(
       { intent: 'comparison', utterance: 'Compare incident counts by team over months.' },

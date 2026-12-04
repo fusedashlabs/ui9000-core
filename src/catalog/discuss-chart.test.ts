@@ -51,6 +51,12 @@ describe('discussChart', () => {
     expect(chartNamedByWords('Show who links to whom as a chord network.')).toBe('chord-network-chart');
   });
 
+  it('names the dot strip by its words and its chartType key', () => {
+    expect(resolveChartName('dot strip')).toBe('dot-strip-chart');
+    expect(resolveChartName('dotStripChart')).toBe('dot-strip-chart');
+    expect(chartNamedByWords('Show which sectors rose and fell each month as a dot strip.')).toBe('dot-strip-chart');
+  });
+
   it('names the arc diagram by its words and its chartType key', () => {
     expect(resolveChartName('arc diagram')).toBe('arc-diagram-chart');
     expect(resolveChartName('arcDiagramChart')).toBe('arc-diagram-chart');

@@ -34,6 +34,7 @@ const POINTS = new Set(['scatter-plot-chart', 'bubble-chart']);
 const GRID = new Set(['matrix-chart', 'punchcard-chart']);
 const FLOW = new Set(['sankey-chart', 'flow-sankey-chart', 'chord-flow-chart', 'chord-network-chart']);
 const ARC = 'arc-diagram-chart';
+const DOT_STRIP = 'dot-strip-chart';
 const MODEL = new Set([
   'partial-dependence-chart',
   'bias-variance-tradeoff-chart',
@@ -101,6 +102,13 @@ export function dataRolesForChart(id: string): CatalogDataRole[] {
       { id: 'group', required: false },
     ];
   }
+  if (id === DOT_STRIP) {
+    return [
+      { id: 'x', required: true },
+      { id: 'series', required: true },
+      { id: 'y', required: true },
+    ];
+  }
   if (GRID.has(id)) {
     return [
       { id: 'label', required: true },
@@ -143,6 +151,7 @@ export function hostedChartPayload(
   if (id === 'parallel-coordinates-chart') return parallelPayload(type, fields, rows);
   if (FLOW.has(id)) return flowPayload(type, fields, rows);
   if (id === ARC) return arcPayload(type, fields, rows);
+  if (id === DOT_STRIP) return dotStripPayload(type, fields, rows);
   if (GRID.has(id)) return gridPayload(type, fields, rows);
   if (POINTS.has(id) || MODEL.has(id)) return pointPayload(type, fields, rows);
   return seriesPayload(id, type, fields, rows);
@@ -264,6 +273,29 @@ function arcPayload(
     xAxe,
     ...(weight && weight !== source && weight !== target ? { yAxe: [weight] } : {}),
     data,
+  };
+}
+
+/**
+ * One row per category per period, sent as they came: the widget orders
+ * dated periods in time and keeps labels in the order the rows give them.
+ * A change is against the previous period, so changes are not summed.
+ */
+function dotStripPayload(
+  chartType: string,
+  fields: Record<string, string>,
+  rows: Record<string, unknown>[],
+): unknown | null {
+  const period = present(rows, fields.x ?? fields.label) ?? inferAxis(rows, 'label');
+  const category = present(rows, fields.series ?? fields.group) ?? inferAxis(rows, 'label', period);
+  const change = present(rows, fields.y ?? fields.metric) ?? inferAxis(rows, 'number');
+  if (!period || !category || !change || new Set([period, category, change]).size < 3) return null;
+  return {
+    chartType,
+    name: chartType,
+    xAxe: [period, category],
+    yAxe: [change],
+    data: rows,
   };
 }
 
