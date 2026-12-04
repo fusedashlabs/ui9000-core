@@ -51,6 +51,12 @@ describe('discussChart', () => {
     expect(chartNamedByWords('Show who links to whom as a chord network.')).toBe('chord-network-chart');
   });
 
+  it('names the heat strip by its words and its chartType key', () => {
+    expect(resolveChartName('heat strip')).toBe('heat-strip-chart');
+    expect(resolveChartName('heatStripChart')).toBe('heat-strip-chart');
+    expect(chartNamedByWords('Show where each service latency falls as a heat strip.')).toBe('heat-strip-chart');
+  });
+
   it('names the dot strip by its words and its chartType key', () => {
     expect(resolveChartName('dot strip')).toBe('dot-strip-chart');
     expect(resolveChartName('dotStripChart')).toBe('dot-strip-chart');

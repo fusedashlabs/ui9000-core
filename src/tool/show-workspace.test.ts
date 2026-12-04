@@ -2171,6 +2171,26 @@ describe('show_workspace fail-closed', () => {
     ]);
   });
 
+  it('draws a named heat strip with the category and the value as xAxe and the count as yAxe', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      {
+        intent: 'comparison',
+        requestedChart: 'heat strip',
+        utterance: 'show where each service latency falls as a heat strip',
+        csv: CHART_ROLES['heat-strip-chart'].columns,
+      },
+      context({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('heat-strip-chart');
+    expect(result.chartType).toBe('heatStripChart');
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as Record<string, unknown>;
+    expect(widget).toMatchObject({ chartType: 'heatStripChart', xAxe: ['service', 'latency_ms'], yAxe: ['count'] });
+    expect(widget.data).toHaveLength(6);
+  });
+
   it('draws a named dot strip with the period and the category as xAxe and the change as yAxe', async () => {
     const channel = memoryChannel();
     const result = await handleShowWorkspace(

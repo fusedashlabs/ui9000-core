@@ -168,6 +168,14 @@ export const CHART_ROLES = {
     columns: 'region,latency_ms\nNorth,120\nNorth,135\nNorth,128\nSouth,150\nSouth,170\nSouth,95',
     visual: 'Kernel density plus a box overlay.',
   },
+  'heat-strip-chart': {
+    id: 'heat-strip-chart',
+    chartTypeKeys: ['heatStripChart'],
+    role: 'Show where the values of each category fall along one shared value axis.',
+    data: 'A category and a number per row: raw samples, or values with a count of how many fall there.',
+    columns: 'service,latency_ms,count\nAuth,100,4\nAuth,120,9\nAuth,140,3\nSearch,120,2\nSearch,140,7\nSearch,160,5',
+    visual: 'A row per category, the value axis cut into equal steps, each cell shaded by how many fall there, with a mark at the median.',
+  },
   'scatter-plot-chart': {
     id: 'scatter-plot-chart',
     chartTypeKeys: ['scatterplotChart', 'qqPlot'],
@@ -524,6 +532,10 @@ export const CHART_FAMILIES = [
     alternatives: [
       { id: 'box-plot-chart', when: 'The sample is split by category and the reading is quartiles and outliers.' },
       { id: 'violin-chart', when: 'The sample is split by category and the reading is the density, not only the bins.' },
+      {
+        id: 'heat-strip-chart',
+        when: "The sample is split by many categories, one row each, and the reading is where each row's values pile up along one shared axis, with its range and median.",
+      },
     ],
   },
   {

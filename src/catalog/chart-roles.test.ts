@@ -21,7 +21,7 @@ function widgetChartIds(): Map<string, string[]> {
 }
 
 /** Widgets charts core does not select yet. The PR that adds one to CHART_ROLES removes it here. */
-const PENDING_IN_CORE: string[] = ['heat-strip-chart'];
+const PENDING_IN_CORE: string[] = [];
 
 describe('chart roles', () => {
   const widgets = widgetChartIds();
@@ -210,6 +210,17 @@ describe('chart roles', () => {
     expect(chartLabel('asset-health-overview')).toBe(
       'asset health overview (show environment health at a glance: agent population plus asset categories with health)',
     );
+  });
+
+  it('puts the heat strip in the distribution family as an alternative, for a sample split by many categories', () => {
+    expect(drawingsFor('heat-strip-chart')).toBeUndefined();
+    expect(familiesForChart('heat-strip-chart').map((family) => family.id)).toEqual(['distribution']);
+    expect(CHART_ROLES['heat-strip-chart'].chartTypeKeys).toEqual(['heatStripChart']);
+    const when = CHART_FAMILIES.find((family) => family.id === 'distribution')?.alternatives.find(
+      (alt) => alt.id === 'heat-strip-chart',
+    )?.when;
+    expect(when).toContain('many categories, one row each');
+    expect(when).toContain('range and median');
   });
 
   it('puts the dot strip in the ordered-series family as an alternative, for changes counted per period', () => {
