@@ -212,6 +212,39 @@ describe('chart roles', () => {
     );
   });
 
+  it('puts the heat strip in the distribution family as an alternative, for a sample split by many categories', () => {
+    expect(drawingsFor('heat-strip-chart')).toBeUndefined();
+    expect(familiesForChart('heat-strip-chart').map((family) => family.id)).toEqual(['distribution']);
+    expect(CHART_ROLES['heat-strip-chart'].chartTypeKeys).toEqual(['heatStripChart']);
+    const when = CHART_FAMILIES.find((family) => family.id === 'distribution')?.alternatives.find(
+      (alt) => alt.id === 'heat-strip-chart',
+    )?.when;
+    expect(when).toContain('many categories, one row each');
+    expect(when).toContain('range and median');
+  });
+
+  it('puts the dot strip in the ordered-series family as an alternative, for changes counted per period', () => {
+    expect(drawingsFor('dot-strip-chart')).toBeUndefined();
+    expect(familiesForChart('dot-strip-chart').map((family) => family.id)).toEqual(['ordered-series']);
+    expect(CHART_ROLES['dot-strip-chart'].chartTypeKeys).toEqual(['dotStripChart']);
+    const when = CHART_FAMILIES.find((family) => family.id === 'ordered-series')?.alternatives.find(
+      (alt) => alt.id === 'dot-strip-chart',
+    )?.when;
+    expect(when).toContain('how many rose against how many fell');
+    expect(when).toContain('not one line per category');
+  });
+
+  it('puts the arc diagram in the graph family as an alternative, for nodes that keep an order', () => {
+    expect(drawingsFor('arc-diagram-chart')).toBeUndefined();
+    expect(familiesForChart('arc-diagram-chart').map((family) => family.id)).toEqual(['graph']);
+    expect(CHART_ROLES['arc-diagram-chart'].chartTypeKeys).toEqual(['arcDiagramChart']);
+    const when = CHART_FAMILIES.find((family) => family.id === 'graph')?.alternatives.find(
+      (alt) => alt.id === 'arc-diagram-chart',
+    )?.when;
+    expect(when).toContain('an order of their own');
+    expect(when).toContain('stay the network graph');
+  });
+
   it('puts the goals perimeter in the graph family as an alternative, not a main or a new family', () => {
     expect(drawingsFor('goals-perimeter')).toBeUndefined();
     expect(familiesForChart('goals-perimeter').map((family) => family.id)).toEqual(['graph']);
@@ -224,6 +257,7 @@ describe('chart roles', () => {
       'bipartite-graph',
       'goals-dependency-graph',
       'reasoning-orchestration-graph',
+      'arc-diagram-chart',
     ]);
     const when = graph?.alternatives.find((alt) => alt.id === 'goals-perimeter')?.when;
     expect(when).toContain('Many agents (or resources) are arranged around one shared goal');

@@ -1286,6 +1286,277 @@ describe('chord-network-chart payload', () => {
   });
 });
 
+describe('heat-strip-chart payload', () => {
+  const HEAT_BINDS = [
+    { role: 'label', field: 'service' },
+    { role: 'y', field: 'latency_ms' },
+  ];
+
+  it('sends the category and the value as xAxe and the count as yAxe, rows as they came', () => {
+    const rows = [
+      { service: 'Auth', latency_ms: 100, count: 4 },
+      { service: 'Auth', latency_ms: 120, count: 9 },
+      { service: 'Search', latency_ms: 120, count: 2 },
+    ];
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({
+      chartType: 'heatStripChart',
+      xAxe: ['service', 'latency_ms'],
+      yAxe: ['count'],
+    });
+    expect(payload).not.toHaveProperty('groupBy');
+    expect(payload.data).toEqual(rows);
+  });
+
+  it('never takes the count column as the value, even when it comes first', () => {
+    const payload = workspaceWidgetPayload(
+      'heat-strip-chart',
+      'heatStripChart',
+      [
+        { role: 'label', field: 'service' },
+        { role: 'y', field: 'request_count' },
+      ],
+      [
+        { service: 'Auth', request_count: 4, latency_ms: 100 },
+        { service: 'Auth', request_count: 9, latency_ms: 120 },
+      ],
+    );
+    expect(payload).toMatchObject({ xAxe: ['service', 'latency_ms'], yAxe: ['request_count'] });
+  });
+
+  it('counts each row once when no column is a count', () => {
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, [
+      { service: 'Auth', latency_ms: 100 },
+      { service: 'Auth', latency_ms: 120 },
+    ]);
+    expect(payload).toMatchObject({ xAxe: ['service', 'latency_ms'] });
+    expect(payload).not.toHaveProperty('yAxe');
+  });
+
+  it('puts raw samples onto equal steps and counts how many fall on each', () => {
+    const rows = Array.from({ length: 120 }, (_, index) => ({
+      service: index % 2 === 0 ? 'Auth' : 'Search',
+      latency_ms: 100 + index * 0.73,
+    }));
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, rows) as {
+      xAxe: string[];
+      yAxe: string[];
+      data: { service: string; latency_ms: number; count: number }[];
+    };
+    expect(payload.xAxe).toEqual(['service', 'latency_ms']);
+    expect(payload.yAxe).toEqual(['count']);
+    const steps = [...new Set(payload.data.map((row) => row.latency_ms))].sort((a, b) => a - b);
+    expect(steps.length).toBeLessThanOrEqual(40);
+    // 87 ms of range over about 30 steps is a step of 5.
+    expect(steps.every((value) => value % 5 === 0)).toBe(true);
+    expect(payload.data.reduce((sum, row) => sum + row.count, 0)).toBe(120);
+  });
+
+  it('sums the given counts when it puts values onto steps', () => {
+    const rows = Array.from({ length: 150 }, (_, index) => ({ service: 'Auth', latency_ms: index * 1.1, n: 2 }));
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, rows) as {
+      yAxe: string[];
+      data: { n: number }[];
+    };
+    expect(payload.yAxe).toEqual(['n']);
+    expect(payload.data.length).toBeLessThan(rows.length);
+    expect(payload.data.reduce((sum, row) => sum + row.n, 0)).toBe(300);
+  });
+
+  it('takes the other number as the count when the rows are already counted, whatever its name', () => {
+    // 3 services on a 10 ms grid up to 700 ms: 70 cells, a request count on each.
+    const rows = ['auth-service', 'search', 'checkout'].flatMap((service) =>
+      Array.from({ length: 70 }, (_, index) => ({ service, latency: 10 + index * 10, requests: (index * 37) % 900 })),
+    );
+    const payload = workspaceWidgetPayload(
+      'heat-strip-chart',
+      'heatStripChart',
+      [
+        { role: 'label', field: 'service' },
+        { role: 'y', field: 'latency' },
+      ],
+      rows,
+    ) as Record<string, unknown>;
+    expect(payload).toMatchObject({ xAxe: ['service', 'latency'], yAxe: ['requests'] });
+    // 70 cells on a regular grid stay as they came: a cell per 10 ms.
+    expect(payload.data).toEqual(rows);
+  });
+
+  it('takes no count by shape when a category repeats a value, as raw samples do', () => {
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, [
+      { service: 'Auth', latency_ms: 100, retries: 0 },
+      { service: 'Auth', latency_ms: 100, retries: 2 },
+      { service: 'Auth', latency_ms: 120, retries: 1 },
+    ]);
+    expect(payload).toMatchObject({ xAxe: ['service', 'latency_ms'] });
+    expect(payload).not.toHaveProperty('yAxe');
+  });
+
+  it('takes no count by shape when the values fall off one even grid, as raw samples do', () => {
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, [
+      { service: 'Auth', latency_ms: 97.8, retries: 0 },
+      { service: 'Auth', latency_ms: 101.3, retries: 2 },
+      { service: 'Auth', latency_ms: 140.2, retries: 1 },
+      { service: 'Search', latency_ms: 118.6, retries: 0 },
+    ]);
+    expect(payload).toMatchObject({ xAxe: ['service', 'latency_ms'] });
+    expect(payload).not.toHaveProperty('yAxe');
+  });
+
+  it.each(['status', 'user_id', 'userId', 'error_code', 'year'])(
+    'takes no count by shape from a column named %s, even on an even grid',
+    (name) => {
+      const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, [
+        { service: 'Auth', latency_ms: 100, [name]: 200 },
+        { service: 'Auth', latency_ms: 110, [name]: 500 },
+        { service: 'Auth', latency_ms: 120, [name]: 404 },
+      ]);
+      expect(payload).toMatchObject({ xAxe: ['service', 'latency_ms'] });
+      expect(payload).not.toHaveProperty('yAxe');
+    },
+  );
+
+  it('takes no count by shape when two other number columns could be it', () => {
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, [
+      { service: 'Auth', latency_ms: 100, requests: 4, errors: 1 },
+      { service: 'Auth', latency_ms: 120, requests: 9, errors: 0 },
+    ]);
+    expect(payload).not.toHaveProperty('yAxe');
+  });
+
+  it('puts a few values with an uneven gap onto steps, since the smallest gap sets the cell width', () => {
+    const rows = [
+      { service: 'Auth', latency_ms: 100 },
+      { service: 'Auth', latency_ms: 100.5 },
+      { service: 'Auth', latency_ms: 900 },
+    ];
+    const payload = workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', HEAT_BINDS, rows) as {
+      yAxe: string[];
+      data: { count: number }[];
+    };
+    expect(payload.yAxe).toEqual(['count']);
+    expect(payload.data.reduce((sum, row) => sum + row.count, 0)).toBe(3);
+    expect(payload.data.length).toBe(2);
+  });
+
+  it('draws nothing without a number beside the category', () => {
+    expect(
+      workspaceWidgetPayload('heat-strip-chart', 'heatStripChart', [], [
+        { service: 'Auth', tier: 'gold' },
+        { service: 'Search', tier: 'silver' },
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe('dot-strip-chart payload', () => {
+  const DOT_BINDS = [
+    { role: 'x', field: 'month' },
+    { role: 'series', field: 'sector' },
+    { role: 'y', field: 'change' },
+  ];
+
+  it('sends the period and the category as xAxe and the change as yAxe, rows as they came', () => {
+    const rows = [
+      { month: '2026-02', sector: 'Energy', change: -0.3 },
+      { month: '2026-01', sector: 'Energy', change: 0.8 },
+      { month: '2026-01', sector: 'Tech', change: -0.4 },
+      { month: '2026-01', sector: 'Tech', change: 0.2 },
+    ];
+    const payload = workspaceWidgetPayload('dot-strip-chart', 'dotStripChart', DOT_BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({
+      chartType: 'dotStripChart',
+      xAxe: ['month', 'sector'],
+      yAxe: ['change'],
+    });
+    expect(payload).not.toHaveProperty('groupBy');
+    // A change is against the previous period, so repeated rows are not summed or reordered.
+    expect(payload.data).toEqual(rows);
+  });
+
+  it('finds the period, the category and the change without binds', () => {
+    const payload = workspaceWidgetPayload('dot-strip-chart', 'dotStripChart', [], [
+      { quarter: 'Q1', team: 'North', delta: 1.5 },
+      { quarter: 'Q2', team: 'North', delta: -0.5 },
+    ]);
+    expect(payload).toMatchObject({ chartType: 'dotStripChart', xAxe: ['quarter', 'team'], yAxe: ['delta'] });
+  });
+
+  it('draws nothing without a category beside the period', () => {
+    expect(
+      workspaceWidgetPayload('dot-strip-chart', 'dotStripChart', [], [
+        { quarter: 'Q1', delta: 1.5 },
+        { quarter: 'Q2', delta: -0.5 },
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe('arc-diagram-chart payload', () => {
+  const ARC_BINDS = [
+    { role: 'source', field: 'source' },
+    { role: 'target', field: 'target' },
+    { role: 'y', field: 'imports' },
+    { role: 'group', field: 'layer' },
+  ];
+
+  it('sends the rows in their order with the source, the target, their groups and the weight', () => {
+    const rows = [
+      { source: 'ui/App', target: 'data/Store', layer: 'UI', imports: 5 },
+      { source: 'data/Store', target: 'infra/Db', layer: 'Data', imports: 4 },
+      { source: 'infra/Db', target: 'ui/App', layer: 'Infra', imports: 1 },
+      { source: 'ui/App', target: 'data/Store', layer: 'UI', imports: 2 },
+    ];
+    const payload = workspaceWidgetPayload('arc-diagram-chart', 'arcDiagramChart', ARC_BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({
+      chartType: 'arcDiagramChart',
+      xAxe: ['source', 'target', 'layer', 'layer_target'],
+      yAxe: ['imports'],
+    });
+    expect(payload).not.toHaveProperty('groupBy');
+    // The widget sums repeated pairs and orders the line by the rows, so they stay as they came.
+    // Each target carries the group it has as a source, not the group of the row it is named in.
+    expect(payload.data).toEqual(
+      rows.map((row, index) => ({ ...row, layer_target: ['Data', 'Infra', 'UI', 'Data'][index] })),
+    );
+  });
+
+  it('counts each row once without a weight', () => {
+    const payload = workspaceWidgetPayload(
+      'arc-diagram-chart',
+      'arcDiagramChart',
+      ARC_BINDS.slice(0, 2),
+      [
+        { source: 'A', target: 'B' },
+        { source: 'B', target: 'C' },
+      ],
+    );
+    expect(payload).toMatchObject({ chartType: 'arcDiagramChart', xAxe: ['source', 'target'] });
+    expect(payload).not.toHaveProperty('yAxe');
+  });
+
+  it('leaves the arcs ungrouped when the group column changes within a source', () => {
+    const payload = workspaceWidgetPayload('arc-diagram-chart', 'arcDiagramChart', ARC_BINDS, [
+      { source: 'A', target: 'B', layer: 'High', imports: 1 },
+      { source: 'A', target: 'C', layer: 'Low', imports: 2 },
+    ]) as Record<string, unknown>;
+    expect(payload.xAxe).toEqual(['source', 'target']);
+    expect(payload.data).toEqual([
+      { source: 'A', target: 'B', layer: 'High', imports: 1 },
+      { source: 'A', target: 'C', layer: 'Low', imports: 2 },
+    ]);
+  });
+});
+
 describe('flow-sankey-chart payload', () => {
   const fourStages = [
     'source,target,event_count,severity',

@@ -168,6 +168,14 @@ export const CHART_ROLES = {
     columns: 'region,latency_ms\nNorth,120\nNorth,135\nNorth,128\nSouth,150\nSouth,170\nSouth,95',
     visual: 'Kernel density plus a box overlay.',
   },
+  'heat-strip-chart': {
+    id: 'heat-strip-chart',
+    chartTypeKeys: ['heatStripChart'],
+    role: 'Show where the values of each category fall along one shared value axis.',
+    data: 'A category and a number per row: raw samples, or values with a count of how many fall there.',
+    columns: 'service,latency_ms,count\nAuth,100,4\nAuth,120,9\nAuth,140,3\nSearch,120,2\nSearch,140,7\nSearch,160,5',
+    visual: 'A row per category, the value axis cut into equal steps, each cell shaded by how many fall there, with a mark at the median.',
+  },
   'scatter-plot-chart': {
     id: 'scatter-plot-chart',
     chartTypeKeys: ['scatterplotChart', 'qqPlot'],
@@ -279,6 +287,14 @@ export const CHART_ROLES = {
     data: 'Nodes and links.',
     columns: 'source,target\nA,B\nB,C\nC,A',
     visual: 'Force layout. Node size from a value, color from a category.',
+  },
+  'arc-diagram-chart': {
+    id: 'arc-diagram-chart',
+    chartTypeKeys: ['arcDiagramChart'],
+    role: 'Show the links between things that keep an order, such as layers of code or steps of a process.',
+    data: 'Source and target, in the order the line should follow. Optionally a weight, and a group for each source.',
+    columns: 'source,target,layer,imports\nui/App,ui/Header,UI,3\nui/App,data/Store,UI,5\ndata/Store,infra/Db,Data,4\ninfra/Db,ui/App,Infra,1',
+    visual: 'Nodes on a line, grouped and in order, a half circle for each link: near links small, far ones big. Links that point back up the order are in the warning colour. A bar for each node sized by its links.',
   },
   'goals-perimeter': {
     id: 'goals-perimeter',
@@ -416,6 +432,14 @@ export const CHART_ROLES = {
     columns: 'time,requests\n2026-11-01T00:00,120\n2026-11-01T01:00,135\n2026-11-01T02:00,128\n2026-11-01T03:00,150',
     visual: 'Aggregated line with gradient fill plus jittered markers.',
   },
+  'dot-strip-chart': {
+    id: 'dot-strip-chart',
+    chartTypeKeys: ['dotStripChart'],
+    role: 'Show which categories rose and which fell in each period, and whether more rose than fell.',
+    data: 'A period (a date or a label), a category, and its change against the previous period in percent points. One row per category per period.',
+    columns: 'month,sector,change\n2026-01,Energy,0.8\n2026-01,Tech,-0.4\n2026-01,Banks,0.2\n2026-02,Energy,-0.3\n2026-02,Tech,1.1\n2026-02,Banks,-0.6',
+    visual: 'A column per period, a square per category stacked up when it rose and down when it fell, shaded by how much. A line follows rising minus falling.',
+  },
   'partial-dependence-chart': {
     id: 'partial-dependence-chart',
     chartTypeKeys: ['partialDependenceChart'],
@@ -491,6 +515,10 @@ export const CHART_FAMILIES = [
       { id: 'spark-area-chart', when: 'Compact datetime series with a fill to zero.' },
       { id: 'scatter-sparkline-chart', when: 'The datetime line should keep the raw points visible.' },
       {
+        id: 'dot-strip-chart',
+        when: 'Many categories each have a change against the previous period, and the reading is how many rose against how many fell in each period, not one line per category.',
+      },
+      {
         id: 'bar-chart',
         when: 'The ordered x is a short list of categories and the reading is a comparison, not a slope.',
       },
@@ -504,6 +532,10 @@ export const CHART_FAMILIES = [
     alternatives: [
       { id: 'box-plot-chart', when: 'The sample is split by category and the reading is quartiles and outliers.' },
       { id: 'violin-chart', when: 'The sample is split by category and the reading is the density, not only the bins.' },
+      {
+        id: 'heat-strip-chart',
+        when: "The sample is split by many categories, one row each, and the reading is where each row's values pile up along one shared axis, with its range and median.",
+      },
     ],
   },
   {
@@ -602,6 +634,10 @@ export const CHART_FAMILIES = [
       {
         id: 'reasoning-orchestration-graph',
         when: 'Reasoning stages, candidate paths, models, or refinement steps form an inspectable orchestration graph, with an active path to highlight. The reading is reasoning or inference structure, not a free-form adjacency list. A general node–link exploration stays the network graph.',
+      },
+      {
+        id: 'arc-diagram-chart',
+        when: 'The nodes have an order of their own, such as layers of code or steps of a process, and the reading is near links against far ones, or links that point back up the order. Nodes with no order stay the network graph, and amounts moving between stages stay the sankey.',
       },
     ],
   },

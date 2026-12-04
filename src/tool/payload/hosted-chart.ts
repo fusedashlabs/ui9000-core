@@ -33,6 +33,16 @@ const LABEL_X = new Set([
 const POINTS = new Set(['scatter-plot-chart', 'bubble-chart']);
 const GRID = new Set(['matrix-chart', 'punchcard-chart']);
 const FLOW = new Set(['sankey-chart', 'flow-sankey-chart', 'chord-flow-chart', 'chord-network-chart']);
+const ARC = 'arc-diagram-chart';
+const DOT_STRIP = 'dot-strip-chart';
+const HEAT_STRIP = 'heat-strip-chart';
+/** A column that says how many fall at a value, not the value itself. */
+const COUNT_NAME = /(^|[_\s])(count|counts|n|freq|frequency|occurrences|tally)$|^(count|number|num)[_\s]of[_\s]/i;
+/** A whole-number column that names a thing, not how many: never a count by shape. */
+const NOT_A_COUNT = /(^|[_\s-])(id|code|status|year|zip)$|[a-z](Id|Code|Status|Year)$/i;
+/** More cells than this (range over the smallest gap) would be hairlines: the values go onto equal steps. */
+const HEAT_STRIP_MAX_CELLS = 100;
+const HEAT_STRIP_STEPS = 30;
 const MODEL = new Set([
   'partial-dependence-chart',
   'bias-variance-tradeoff-chart',
@@ -92,6 +102,27 @@ export function dataRolesForChart(id: string): CatalogDataRole[] {
       { id: 'y', required: true },
     ];
   }
+  if (id === ARC) {
+    return [
+      { id: 'source', required: true },
+      { id: 'target', required: true },
+      { id: 'y', required: false },
+      { id: 'group', required: false },
+    ];
+  }
+  if (id === HEAT_STRIP) {
+    return [
+      { id: 'label', required: true },
+      { id: 'y', required: true },
+    ];
+  }
+  if (id === DOT_STRIP) {
+    return [
+      { id: 'x', required: true },
+      { id: 'series', required: true },
+      { id: 'y', required: true },
+    ];
+  }
   if (GRID.has(id)) {
     return [
       { id: 'label', required: true },
@@ -133,6 +164,9 @@ export function hostedChartPayload(
   if (id === 'box-plot-chart') return boxPayload(type, fields, rows);
   if (id === 'parallel-coordinates-chart') return parallelPayload(type, fields, rows);
   if (FLOW.has(id)) return flowPayload(type, fields, rows);
+  if (id === ARC) return arcPayload(type, fields, rows);
+  if (id === DOT_STRIP) return dotStripPayload(type, fields, rows);
+  if (id === HEAT_STRIP) return heatStripPayload(type, fields, rows);
   if (GRID.has(id)) return gridPayload(type, fields, rows);
   if (POINTS.has(id) || MODEL.has(id)) return pointPayload(type, fields, rows);
   return seriesPayload(id, type, fields, rows);
@@ -219,6 +253,216 @@ function flowPayload(
     groupBy: [target],
     data: summed(rows, source, value, target) ?? rows,
   };
+}
+
+/**
+ * Rows stay in their order: the widget lines the nodes up in the order the
+ * rows first name them, and sums repeated pairs itself. Without a weight
+ * every row counts once.
+ */
+function arcPayload(
+  chartType: string,
+  fields: Record<string, string>,
+  rows: Record<string, unknown>[],
+): unknown | null {
+  const source = present(rows, fields.source) ?? inferAxis(rows, 'label');
+  const target = present(rows, fields.target) ?? inferAxis(rows, 'label', source);
+  if (!source || !target || source === target) return null;
+  const weight = present(rows, fields.y ?? fields.metric);
+  const groups = sourceGroups(rows, source, present(rows, fields.group ?? fields.series));
+  let data = rows;
+  const xAxe = [source, target];
+  if (groups) {
+    // The widget gives a node the first group it is named with, and a target
+    // takes its row's source group. Its own group keeps it in its place.
+    const targetGroup = unusedKey(rows, `${groups.field}_target`);
+    data = rows.map((row) => ({
+      ...row,
+      [targetGroup]: groups.of.get(String(row[target] ?? '').trim()) ?? '',
+    }));
+    xAxe.push(groups.field, targetGroup);
+  }
+  return {
+    chartType,
+    name: chartType,
+    xAxe,
+    ...(weight && weight !== source && weight !== target ? { yAxe: [weight] } : {}),
+    data,
+  };
+}
+
+/**
+ * One row per category per period, sent as they came: the widget orders
+ * dated periods in time and keeps labels in the order the rows give them.
+ * A change is against the previous period, so changes are not summed.
+ */
+function dotStripPayload(
+  chartType: string,
+  fields: Record<string, string>,
+  rows: Record<string, unknown>[],
+): unknown | null {
+  const period = present(rows, fields.x ?? fields.label) ?? inferAxis(rows, 'label');
+  const category = present(rows, fields.series ?? fields.group) ?? inferAxis(rows, 'label', period);
+  const change = present(rows, fields.y ?? fields.metric) ?? inferAxis(rows, 'number');
+  if (!period || !category || !change || new Set([period, category, change]).size < 3) return null;
+  return {
+    chartType,
+    name: chartType,
+    xAxe: [period, category],
+    yAxe: [change],
+    data: rows,
+  };
+}
+
+/**
+ * A category and a value per row, with a count when a column says how many
+ * fall there: by its name, or by its shape when the rows are already counted.
+ * The widget gives every distinct value a cell as wide as the smallest gap,
+ * so values that would draw too many cells go onto equal steps first, with
+ * their counts summed: decimals would otherwise draw thousands of hairlines.
+ */
+function heatStripPayload(
+  chartType: string,
+  fields: Record<string, string>,
+  rows: Record<string, unknown>[],
+): unknown | null {
+  const category = present(rows, fields.label ?? fields.category ?? fields.series) ?? inferAxis(rows, 'label');
+  const numbers = numericKeys(rows).filter((key) => key !== category);
+  const named = numbers.find((key) => COUNT_NAME.test(key.trim()));
+  const bound = present(rows, fields.y ?? fields.metric);
+  const value = bound && bound !== named && bound !== category ? bound : numbers.find((key) => key !== named);
+  if (!category || !value) return null;
+  const count = named ?? countByShape(rows, category, value, numbers);
+  const data = onSteps(rows, category, value, count);
+  const countKey = data === rows ? count : (count ?? unusedKey(rows, 'count'));
+  return {
+    chartType,
+    name: chartType,
+    xAxe: [category, value],
+    ...(countKey ? { yAxe: [countKey] } : {}),
+    data,
+  };
+}
+
+/**
+ * The one other number column, when the rows read as already counted: the
+ * values sit on one even grid, each category and value comes once, and the
+ * column holds whole numbers of zero or more. Raw samples fall off any grid or
+ * repeat values within a category. Two such columns leave it open which one is
+ * the count, and a name like `status` or `user_id` says it is not one, so
+ * neither is taken.
+ */
+function countByShape(
+  rows: Record<string, unknown>[],
+  category: string,
+  value: string,
+  numbers: string[],
+): string | undefined {
+  const others = numbers.filter((key) => key !== value);
+  if (others.length !== 1) return undefined;
+  const candidate = others[0]!;
+  if (NOT_A_COUNT.test(candidate.trim())) return undefined;
+  const values = rows.map((row) => toNumber(row[value])).filter((n): n is number => n !== null);
+  if (!onGrid(values)) return undefined;
+  const pairs = new Set<string>();
+  for (const row of rows) {
+    const n = toNumber(row[candidate]);
+    if (n === null || n < 0 || !Number.isInteger(n)) return undefined;
+    const pair = `${String(row[category] ?? '').trim()}\0${toNumber(row[value])}`;
+    if (pairs.has(pair)) return undefined;
+    pairs.add(pair);
+  }
+  return candidate;
+}
+
+/** The distinct values in order and the smallest gap between two of them, the widget's cell width. */
+function valueGrid(values: number[]): { sorted: number[]; gap: number } {
+  const sorted = [...new Set(values)].sort((a, b) => a - b);
+  let gap = Infinity;
+  for (let index = 1; index < sorted.length; index += 1) gap = Math.min(gap, sorted[index]! - sorted[index - 1]!);
+  return { sorted, gap };
+}
+
+/** How many cells the widget would draw: the range over the smallest gap between values. */
+function cellCount(values: number[]): number {
+  const { sorted, gap } = valueGrid(values);
+  if (sorted.length < 2) return sorted.length;
+  return Math.round((sorted[sorted.length - 1]! - sorted[0]!) / gap) + 1;
+}
+
+/** Every value a whole number of smallest gaps from the first, as counted bins are. */
+function onGrid(values: number[]): boolean {
+  const { sorted, gap } = valueGrid(values);
+  if (sorted.length < 3) return true;
+  const first = sorted[0]!;
+  return sorted.every((n) => {
+    const steps = (n - first) / gap;
+    return Math.abs(steps - Math.round(steps)) < 1e-6;
+  });
+}
+
+/** The rows as they came, or one row per category and step when there are too many values for a cell each. */
+function onSteps(
+  rows: Record<string, unknown>[],
+  category: string,
+  value: string,
+  count: string | undefined,
+): Record<string, unknown>[] {
+  const values = rows.map((row) => toNumber(row[value])).filter((n): n is number => n !== null);
+  if (cellCount(values) <= HEAT_STRIP_MAX_CELLS) return rows;
+  const step = niceStep((Math.max(...values) - Math.min(...values)) / HEAT_STRIP_STEPS);
+  const decimals = Math.max(0, -Math.floor(Math.log10(step)));
+  const countKey = count ?? unusedKey(rows, 'count');
+  const cells = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    const name = String(row[category] ?? '').trim();
+    const n = toNumber(row[value]);
+    const weight = count ? toNumber(row[count]) : 1;
+    if (!name || n === null || weight === null) continue;
+    const snapped = Number((Math.round(n / step) * step).toFixed(decimals));
+    const key = `${name}\0${snapped}`;
+    const cell = cells.get(key);
+    if (cell) cell[countKey] = (cell[countKey] as number) + weight;
+    else cells.set(key, { [category]: name, [value]: snapped, [countKey]: weight });
+  }
+  return [...cells.values()];
+}
+
+/** 1, 2 or 5 times a power of ten, at least the raw step. */
+function niceStep(raw: number): number {
+  if (!(raw > 0)) return 1;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const nice = [1, 2, 5, 10].find((m) => m * power >= raw) ?? 10;
+  return nice * power;
+}
+
+function toNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * The group column, when it names one group per source: it then says where a
+ * node sits on the line. A column that varies within a source describes the
+ * link, not the node, so the arcs go ungrouped.
+ */
+function sourceGroups(
+  rows: Record<string, unknown>[],
+  source: string,
+  field: string | undefined,
+): { field: string; of: Map<string, string> } | undefined {
+  if (!field || field === source) return undefined;
+  const of = new Map<string, string>();
+  for (const row of rows) {
+    const node = String(row[source] ?? '').trim();
+    const group = String(row[field] ?? '').trim();
+    if (!node || !group) continue;
+    const seen = of.get(node);
+    if (seen !== undefined && seen !== group) return undefined;
+    of.set(node, group);
+  }
+  return of.size > 0 ? { field, of } : undefined;
 }
 
 function boxPayload(
