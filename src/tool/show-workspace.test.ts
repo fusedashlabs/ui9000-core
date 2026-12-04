@@ -1839,6 +1839,30 @@ describe('show_workspace fail-closed', () => {
     expect(result.chartType).toBe(chartType);
   });
 
+  it('draws a named arc diagram with the groups and the weight it found in the columns', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      {
+        intent: 'graph',
+        requestedChart: 'arc diagram',
+        utterance: 'show the imports between the layers as an arc diagram',
+        csv: CHART_ROLES['arc-diagram-chart'].columns,
+      },
+      graphContext({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('arc-diagram-chart');
+    expect(result.chartType).toBe('arcDiagramChart');
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as Record<string, unknown>;
+    expect(widget).toMatchObject({
+      chartType: 'arcDiagramChart',
+      xAxe: ['source', 'target', 'layer', 'layer_target'],
+      yAxe: ['imports'],
+    });
+    expect(widget.data).toHaveLength(4);
+  });
+
   it('keeps a free-form adjacency list on the network graph', async () => {
     for (const csv of [
       'source,target\nA,B\nB,C\nC,A\nA,D\nD,E\nE,F\n',
@@ -2469,6 +2493,30 @@ describe('show_workspace graph family: reasoning orchestration', () => {
     expect(isDrawn(result)).toBe(true);
     if (!isDrawn(result)) return;
     expect(result.spec.component).toBe('reasoning-orchestration-graph');
+  });
+
+  it('draws a named arc diagram with the groups and the weight it found in the columns', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      {
+        intent: 'graph',
+        requestedChart: 'arc diagram',
+        utterance: 'show the imports between the layers as an arc diagram',
+        csv: CHART_ROLES['arc-diagram-chart'].columns,
+      },
+      graphContext({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('arc-diagram-chart');
+    expect(result.chartType).toBe('arcDiagramChart');
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as Record<string, unknown>;
+    expect(widget).toMatchObject({
+      chartType: 'arcDiagramChart',
+      xAxe: ['source', 'target', 'layer', 'layer_target'],
+      yAxe: ['imports'],
+    });
+    expect(widget.data).toHaveLength(4);
   });
 
   it('keeps a free-form adjacency list on the network graph', async () => {

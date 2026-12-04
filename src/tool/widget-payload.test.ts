@@ -1286,6 +1286,65 @@ describe('chord-network-chart payload', () => {
   });
 });
 
+describe('arc-diagram-chart payload', () => {
+  const ARC_BINDS = [
+    { role: 'source', field: 'source' },
+    { role: 'target', field: 'target' },
+    { role: 'y', field: 'imports' },
+    { role: 'group', field: 'layer' },
+  ];
+
+  it('sends the rows in their order with the source, the target, their groups and the weight', () => {
+    const rows = [
+      { source: 'ui/App', target: 'data/Store', layer: 'UI', imports: 5 },
+      { source: 'data/Store', target: 'infra/Db', layer: 'Data', imports: 4 },
+      { source: 'infra/Db', target: 'ui/App', layer: 'Infra', imports: 1 },
+      { source: 'ui/App', target: 'data/Store', layer: 'UI', imports: 2 },
+    ];
+    const payload = workspaceWidgetPayload('arc-diagram-chart', 'arcDiagramChart', ARC_BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({
+      chartType: 'arcDiagramChart',
+      xAxe: ['source', 'target', 'layer', 'layer_target'],
+      yAxe: ['imports'],
+    });
+    expect(payload).not.toHaveProperty('groupBy');
+    // The widget sums repeated pairs and orders the line by the rows, so they stay as they came.
+    // Each target carries the group it has as a source, not the group of the row it is named in.
+    expect(payload.data).toEqual(
+      rows.map((row, index) => ({ ...row, layer_target: ['Data', 'Infra', 'UI', 'Data'][index] })),
+    );
+  });
+
+  it('counts each row once without a weight', () => {
+    const payload = workspaceWidgetPayload(
+      'arc-diagram-chart',
+      'arcDiagramChart',
+      ARC_BINDS.slice(0, 2),
+      [
+        { source: 'A', target: 'B' },
+        { source: 'B', target: 'C' },
+      ],
+    );
+    expect(payload).toMatchObject({ chartType: 'arcDiagramChart', xAxe: ['source', 'target'] });
+    expect(payload).not.toHaveProperty('yAxe');
+  });
+
+  it('leaves the arcs ungrouped when the group column changes within a source', () => {
+    const payload = workspaceWidgetPayload('arc-diagram-chart', 'arcDiagramChart', ARC_BINDS, [
+      { source: 'A', target: 'B', layer: 'High', imports: 1 },
+      { source: 'A', target: 'C', layer: 'Low', imports: 2 },
+    ]) as Record<string, unknown>;
+    expect(payload.xAxe).toEqual(['source', 'target']);
+    expect(payload.data).toEqual([
+      { source: 'A', target: 'B', layer: 'High', imports: 1 },
+      { source: 'A', target: 'C', layer: 'Low', imports: 2 },
+    ]);
+  });
+});
+
 describe('flow-sankey-chart payload', () => {
   const fourStages = [
     'source,target,event_count,severity',

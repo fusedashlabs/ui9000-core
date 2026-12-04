@@ -51,6 +51,12 @@ describe('discussChart', () => {
     expect(chartNamedByWords('Show who links to whom as a chord network.')).toBe('chord-network-chart');
   });
 
+  it('names the arc diagram by its words and its chartType key', () => {
+    expect(resolveChartName('arc diagram')).toBe('arc-diagram-chart');
+    expect(resolveChartName('arcDiagramChart')).toBe('arc-diagram-chart');
+    expect(chartNamedByWords('Show the imports between the layers as an arc diagram.')).toBe('arc-diagram-chart');
+  });
+
   it('names the gantt chart by its words and its chartType key', () => {
     expect(resolveChartName('gantt')).toBe('gantt-chart');
     expect(resolveChartName('ganttChart')).toBe('gantt-chart');

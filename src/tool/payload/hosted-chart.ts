@@ -33,6 +33,7 @@ const LABEL_X = new Set([
 const POINTS = new Set(['scatter-plot-chart', 'bubble-chart']);
 const GRID = new Set(['matrix-chart', 'punchcard-chart']);
 const FLOW = new Set(['sankey-chart', 'flow-sankey-chart', 'chord-flow-chart', 'chord-network-chart']);
+const ARC = 'arc-diagram-chart';
 const MODEL = new Set([
   'partial-dependence-chart',
   'bias-variance-tradeoff-chart',
@@ -92,6 +93,14 @@ export function dataRolesForChart(id: string): CatalogDataRole[] {
       { id: 'y', required: true },
     ];
   }
+  if (id === ARC) {
+    return [
+      { id: 'source', required: true },
+      { id: 'target', required: true },
+      { id: 'y', required: false },
+      { id: 'group', required: false },
+    ];
+  }
   if (GRID.has(id)) {
     return [
       { id: 'label', required: true },
@@ -133,6 +142,7 @@ export function hostedChartPayload(
   if (id === 'box-plot-chart') return boxPayload(type, fields, rows);
   if (id === 'parallel-coordinates-chart') return parallelPayload(type, fields, rows);
   if (FLOW.has(id)) return flowPayload(type, fields, rows);
+  if (id === ARC) return arcPayload(type, fields, rows);
   if (GRID.has(id)) return gridPayload(type, fields, rows);
   if (POINTS.has(id) || MODEL.has(id)) return pointPayload(type, fields, rows);
   return seriesPayload(id, type, fields, rows);
@@ -219,6 +229,65 @@ function flowPayload(
     groupBy: [target],
     data: summed(rows, source, value, target) ?? rows,
   };
+}
+
+/**
+ * Rows stay in their order: the widget lines the nodes up in the order the
+ * rows first name them, and sums repeated pairs itself. Without a weight
+ * every row counts once.
+ */
+function arcPayload(
+  chartType: string,
+  fields: Record<string, string>,
+  rows: Record<string, unknown>[],
+): unknown | null {
+  const source = present(rows, fields.source) ?? inferAxis(rows, 'label');
+  const target = present(rows, fields.target) ?? inferAxis(rows, 'label', source);
+  if (!source || !target || source === target) return null;
+  const weight = present(rows, fields.y ?? fields.metric);
+  const groups = sourceGroups(rows, source, present(rows, fields.group ?? fields.series));
+  let data = rows;
+  const xAxe = [source, target];
+  if (groups) {
+    // The widget gives a node the first group it is named with, and a target
+    // takes its row's source group. Its own group keeps it in its place.
+    const targetGroup = unusedKey(rows, `${groups.field}_target`);
+    data = rows.map((row) => ({
+      ...row,
+      [targetGroup]: groups.of.get(String(row[target] ?? '').trim()) ?? '',
+    }));
+    xAxe.push(groups.field, targetGroup);
+  }
+  return {
+    chartType,
+    name: chartType,
+    xAxe,
+    ...(weight && weight !== source && weight !== target ? { yAxe: [weight] } : {}),
+    data,
+  };
+}
+
+/**
+ * The group column, when it names one group per source: it then says where a
+ * node sits on the line. A column that varies within a source describes the
+ * link, not the node, so the arcs go ungrouped.
+ */
+function sourceGroups(
+  rows: Record<string, unknown>[],
+  source: string,
+  field: string | undefined,
+): { field: string; of: Map<string, string> } | undefined {
+  if (!field || field === source) return undefined;
+  const of = new Map<string, string>();
+  for (const row of rows) {
+    const node = String(row[source] ?? '').trim();
+    const group = String(row[field] ?? '').trim();
+    if (!node || !group) continue;
+    const seen = of.get(node);
+    if (seen !== undefined && seen !== group) return undefined;
+    of.set(node, group);
+  }
+  return of.size > 0 ? { field, of } : undefined;
 }
 
 function boxPayload(

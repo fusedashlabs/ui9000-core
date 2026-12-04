@@ -280,6 +280,14 @@ export const CHART_ROLES = {
     columns: 'source,target\nA,B\nB,C\nC,A',
     visual: 'Force layout. Node size from a value, color from a category.',
   },
+  'arc-diagram-chart': {
+    id: 'arc-diagram-chart',
+    chartTypeKeys: ['arcDiagramChart'],
+    role: 'Show the links between things that keep an order, such as layers of code or steps of a process.',
+    data: 'Source and target, in the order the line should follow. Optionally a weight, and a group for each source.',
+    columns: 'source,target,layer,imports\nui/App,ui/Header,UI,3\nui/App,data/Store,UI,5\ndata/Store,infra/Db,Data,4\ninfra/Db,ui/App,Infra,1',
+    visual: 'Nodes on a line, grouped and in order, a half circle for each link: near links small, far ones big. Links that point back up the order are in the warning colour. A bar for each node sized by its links.',
+  },
   'goals-perimeter': {
     id: 'goals-perimeter',
     chartTypeKeys: ['goalsPerimeter'],
@@ -602,6 +610,10 @@ export const CHART_FAMILIES = [
       {
         id: 'reasoning-orchestration-graph',
         when: 'Reasoning stages, candidate paths, models, or refinement steps form an inspectable orchestration graph, with an active path to highlight. The reading is reasoning or inference structure, not a free-form adjacency list. A general node–link exploration stays the network graph.',
+      },
+      {
+        id: 'arc-diagram-chart',
+        when: 'The nodes have an order of their own, such as layers of code or steps of a process, and the reading is near links against far ones, or links that point back up the order. Nodes with no order stay the network graph, and amounts moving between stages stay the sankey.',
       },
     ],
   },

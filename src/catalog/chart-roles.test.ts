@@ -21,7 +21,7 @@ function widgetChartIds(): Map<string, string[]> {
 }
 
 /** Widgets charts core does not select yet. The PR that adds one to CHART_ROLES removes it here. */
-const PENDING_IN_CORE: string[] = [];
+const PENDING_IN_CORE: string[] = ['dot-strip-chart', 'heat-strip-chart'];
 
 describe('chart roles', () => {
   const widgets = widgetChartIds();
@@ -212,6 +212,17 @@ describe('chart roles', () => {
     );
   });
 
+  it('puts the arc diagram in the graph family as an alternative, for nodes that keep an order', () => {
+    expect(drawingsFor('arc-diagram-chart')).toBeUndefined();
+    expect(familiesForChart('arc-diagram-chart').map((family) => family.id)).toEqual(['graph']);
+    expect(CHART_ROLES['arc-diagram-chart'].chartTypeKeys).toEqual(['arcDiagramChart']);
+    const when = CHART_FAMILIES.find((family) => family.id === 'graph')?.alternatives.find(
+      (alt) => alt.id === 'arc-diagram-chart',
+    )?.when;
+    expect(when).toContain('an order of their own');
+    expect(when).toContain('stay the network graph');
+  });
+
   it('puts the goals perimeter in the graph family as an alternative, not a main or a new family', () => {
     expect(drawingsFor('goals-perimeter')).toBeUndefined();
     expect(familiesForChart('goals-perimeter').map((family) => family.id)).toEqual(['graph']);
@@ -224,6 +235,7 @@ describe('chart roles', () => {
       'bipartite-graph',
       'goals-dependency-graph',
       'reasoning-orchestration-graph',
+      'arc-diagram-chart',
     ]);
     const when = graph?.alternatives.find((alt) => alt.id === 'goals-perimeter')?.when;
     expect(when).toContain('Many agents (or resources) are arranged around one shared goal');
