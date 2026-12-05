@@ -35,10 +35,11 @@ export function shapeSpec(
 
   const binds: { role: string; field: string }[] = [];
   const usedFields = new Set<string>();
+  const placeAsSecondGroup = entry?.id !== undefined && NESTING_CHARTS.has(entry.id);
   for (let index = 0; index < requiredRoles.length; index += 1) {
     const role = requiredRoles[index]!;
     const field = classified?.length
-      ? fieldForRole(role.id, classified, usedFields)
+      ? fieldForRole(role.id, classified, usedFields, placeAsSecondGroup)
       : unusedName(names, index, usedFields);
     if (!field) {
       return fail(
@@ -53,7 +54,7 @@ export function shapeSpec(
     const usedRoles = new Set(binds.map((item) => item.role));
     for (const role of optionalRoles) {
       if (usedRoles.has(role.id)) continue;
-      const field = fieldForRole(role.id, classified, usedFields);
+      const field = fieldForRole(role.id, classified, usedFields, placeAsSecondGroup);
       if (!field || usedFields.has(field)) continue;
       binds.push({ role: role.id, field });
       usedFields.add(field);
@@ -124,6 +125,7 @@ function fieldForRole(
   roleId: string,
   classified: readonly ClassifiedColumn[],
   used: ReadonlySet<string>,
+  placeAsSecondGroup = false,
 ): string | undefined {
   const wanted = ROLE_COLUMN[roleId] ?? [roleId as ClassifiedColumn['role']];
   for (const role of wanted) {
@@ -133,15 +135,22 @@ function fieldForRole(
     if (hit) return hit.column.name;
   }
   if (!CATEGORY_ROLES.has(roleId)) return undefined;
-  if (classified.some((entry) => entry.role === 'category')) return undefined;
+  // Every category column is taken by now. A place name is the next discrete
+  // group only where a second group nests the first; elsewhere it stays a place.
+  if (!placeAsSecondGroup && classified.some((entry) => entry.role === 'category')) return undefined;
   const place = classified.find(
     (entry) => isPlaceLabel(entry) && !used.has(entry.column.name),
   );
   return place?.column.name;
 }
 
-/** Roles a discrete group fills. A place name fills them only when no category column exists. */
+/**
+ * Roles a discrete group fills. A place name fills them only when no category
+ * column exists, or, in a chart that nests one group in another, once every
+ * category column is taken: a treemap's county cards around crop-group tiles.
+ */
 const CATEGORY_ROLES = new Set(['category', 'label', 'x', 'series', 'group', 'groupBy']);
+const NESTING_CHARTS = new Set(['treemap-chart']);
 
 function unusedName(
   names: readonly string[],

@@ -2147,6 +2147,29 @@ describe('show_workspace fail-closed', () => {
     ]);
   });
 
+  it('nests a named treemap by a place column once the category column is the tile label', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      {
+        intent: 'comparison',
+        requestedChart: 'treemap chart',
+        utterance: 'draw a treemap of crop area',
+        csv: 'crop_group,county,area_ha\nOpen field,Los Angeles,1985\nCucurbit,Los Angeles,1112\nCucurbit,Riverside,684\nTomato,Riverside,406\n',
+      },
+      context({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('treemap-chart');
+    expect(result.spec.binds).toEqual([
+      { role: 'label', field: 'crop_group' },
+      { role: 'y', field: 'area_ha' },
+      { role: 'series', field: 'county' },
+    ]);
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as Record<string, unknown>;
+    expect(widget).toMatchObject({ groupBy: ['county'], subgroup: 'crop_group', yAxe: ['area_ha'] });
+  });
+
   it('draws the chart Jev selects when the user did not name one', async () => {
     const result = await handleShowWorkspace(
       { intent: 'comparison', utterance: 'Compare incident counts by team over months.' },
