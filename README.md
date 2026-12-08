@@ -112,3 +112,22 @@ Keep `datasetId` from the result for the next chart on the same table.
 | `MCP_BASE_URL` | `https://mcp.ui9000.com` | Where chart data is stored. |
 | `DATA_LINK_TTL_HOURS` | `24` | How long a data link stays valid. Minimum 1. |
 | `MAX_PAYLOAD_SIZE_MB` | `1.5` | Largest table the server will store. |
+
+## Hosting chart data
+
+`show_workspace` stores each chart behind a signed link. By default it posts to `https://mcp.ui9000.com`. To serve the links yourself, run the host:
+
+```sh
+MCP_DATA_LINK_SECRET=<16+ random characters> MCP_BASE_URL=https://charts.example.com npx -p @fusedashlabs/ui9000-workspace ui9000-workspace-host
+```
+
+It answers `POST /v1/data-links`, `GET /v1/data-links/:id`, `GET /v1/payload/:id` and `/health`, and nothing else. Handles are fetched from any origin (the signature and the lifetime are the only gate), so run it behind your own proxy and keep `MCP_DATA_LINK_SECRET` private. Keep the same secret as the server you replace and its existing links keep working.
+
+| Variable | Default | What |
+|----------|---------|------|
+| `MCP_DATA_LINK_SECRET` | none | Signs and checks handles. Required when `NODE_ENV=production`. |
+| `MCP_BASE_URL` | the request origin | The origin put in each handle. Set it behind a proxy. |
+| `PORT`, `HOST` | `8091`, `0.0.0.0` | Where it listens. |
+| `STORAGE_DIR` | `.data` in the package | Where links are kept, one file each. Put it on a volume. |
+| `CORS_ALLOWED_ORIGINS` | `*` | Origins allowed to `POST`. Reads are open. |
+| `DATA_LINK_TTL_HOURS` | `24` | Default lifetime. A caller can ask for up to 7 days. |

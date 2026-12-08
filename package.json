@@ -6,7 +6,8 @@
   "license": "Apache-2.0",
   "bin": {
     "ui9000-workspace": "./bin/ui9000-workspace-server.mjs",
-    "ui9000-workspace-server": "./bin/ui9000-workspace-server.mjs"
+    "ui9000-workspace-server": "./bin/ui9000-workspace-server.mjs",
+    "ui9000-workspace-host": "./bin/ui9000-workspace-host.mjs"
   },
   "exports": {
     ".": {
