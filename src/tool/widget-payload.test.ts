@@ -1286,6 +1286,63 @@ describe('chord-network-chart payload', () => {
   });
 });
 
+describe('treemap-chart payload', () => {
+  const CROPS = [
+    { crop_group: 'Open field', county: 'Los Angeles', area_ha: 1985 },
+    { crop_group: 'Cucurbit', county: 'Los Angeles', area_ha: 1112 },
+    { crop_group: 'Cucurbit', county: 'Riverside', area_ha: 684 },
+    { crop_group: 'Cucurbit', county: 'Riverside', area_ha: 16 },
+    { crop_group: 'Tomato', county: 'Riverside', area_ha: 406 },
+  ];
+
+  it('nests a tile per label in a card per series value, with the subgroup the widget nests by', () => {
+    const payload = workspaceWidgetPayload(
+      'treemap-chart',
+      'treemapChart',
+      [
+        { role: 'label', field: 'crop_group' },
+        { role: 'y', field: 'area_ha' },
+        { role: 'series', field: 'county' },
+      ],
+      CROPS,
+    ) as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      chartType: 'treemapChart',
+      xAxe: ['county'],
+      yAxe: ['area_ha'],
+      groupBy: ['county'],
+      subgroup: 'crop_group',
+    });
+    // Repeated county and crop pairs are summed into one tile.
+    expect(payload.data).toEqual([
+      { crop_group: 'Open field', county: 'Los Angeles', area_ha: 1985 },
+      { crop_group: 'Cucurbit', county: 'Los Angeles', area_ha: 1112 },
+      { crop_group: 'Cucurbit', county: 'Riverside', area_ha: 700 },
+      { crop_group: 'Tomato', county: 'Riverside', area_ha: 406 },
+    ]);
+  });
+
+  it('draws one flat tile per label without a series', () => {
+    const payload = workspaceWidgetPayload(
+      'treemap-chart',
+      'treemapChart',
+      [
+        { role: 'label', field: 'crop_group' },
+        { role: 'y', field: 'area_ha' },
+      ],
+      CROPS,
+    ) as Record<string, unknown>;
+    expect(payload).toMatchObject({ xAxe: ['crop_group'], yAxe: ['area_ha'] });
+    expect(payload).not.toHaveProperty('groupBy');
+    expect(payload).not.toHaveProperty('subgroup');
+    expect(payload.data).toEqual([
+      { crop_group: 'Open field', area_ha: 1985 },
+      { crop_group: 'Cucurbit', area_ha: 1812 },
+      { crop_group: 'Tomato', area_ha: 406 },
+    ]);
+  });
+});
+
 describe('flow-sankey-chart payload', () => {
   const fourStages = [
     'source,target,event_count,severity',
