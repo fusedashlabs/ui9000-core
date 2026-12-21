@@ -1452,6 +1452,42 @@ describe('heat-strip-chart payload', () => {
   });
 });
 
+describe('heat-strip-chart payload: count column names and large columns', () => {
+  it.each(['event-count', 'eventCount', 'Number of events', 'num_of_requests'])(
+    'reads %s as the count, not as the value',
+    (countName) => {
+      const payload = workspaceWidgetPayload(
+        'heat-strip-chart',
+        'heatStripChart',
+        [
+          { role: 'label', field: 'service' },
+          { role: 'y', field: 'latency_ms' },
+        ],
+        [
+          { service: 'Auth', latency_ms: 100, [countName]: 4 },
+          { service: 'Auth', latency_ms: 120, [countName]: 9 },
+        ],
+      );
+      expect(payload).toMatchObject({ xAxe: ['service', 'latency_ms'], yAxe: [countName] });
+    },
+  );
+
+  it('snaps a column too large to spread onto steps without overflowing the call stack', () => {
+    const rows = Array.from({ length: 150_000 }, (_, i) => ({ service: i % 2 ? 'Auth' : 'Search', latency_ms: i * 0.37 }));
+    const payload = workspaceWidgetPayload(
+      'heat-strip-chart',
+      'heatStripChart',
+      [
+        { role: 'label', field: 'service' },
+        { role: 'y', field: 'latency_ms' },
+      ],
+      rows,
+    ) as { data: Array<Record<string, number>> };
+    expect(payload.data.length).toBeLessThan(200);
+    expect(payload.data.reduce((sum, row) => sum + (row.count ?? 0), 0)).toBe(150_000);
+  });
+});
+
 describe('dot-strip-chart payload', () => {
   const DOT_BINDS = [
     { role: 'x', field: 'month' },

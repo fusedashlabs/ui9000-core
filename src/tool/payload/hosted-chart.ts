@@ -37,7 +37,8 @@ const ARC = 'arc-diagram-chart';
 const DOT_STRIP = 'dot-strip-chart';
 const HEAT_STRIP = 'heat-strip-chart';
 /** A column that says how many fall at a value, not the value itself. */
-const COUNT_NAME = /(^|[_\s])(count|counts|n|freq|frequency|occurrences|tally)$|^(count|number|num)[_\s]of[_\s]/i;
+const COUNT_NAME =
+  /(^|[_\s-])(count|counts|n|freq|frequency|occurrences|tally)$|[a-z](Count|Counts|Freq|Frequency|Occurrences|Tally)$|^(count|number|num)[_\s-]?of[_\s-]/i;
 /** A whole-number column that names a thing, not how many: never a count by shape. */
 const NOT_A_COUNT = /(^|[_\s-])(id|code|status|year|zip)$|[a-z](Id|Code|Status|Year)$/i;
 /** More cells than this (range over the smallest gap) would be hairlines: the values go onto equal steps. */
@@ -410,7 +411,10 @@ function onSteps(
 ): Record<string, unknown>[] {
   const values = rows.map((row) => toNumber(row[value])).filter((n): n is number => n !== null);
   if (cellCount(values) <= HEAT_STRIP_MAX_CELLS) return rows;
-  const step = niceStep((Math.max(...values) - Math.min(...values)) / HEAT_STRIP_STEPS);
+  // reduce, not spread: a spread of a very large column overflows the call stack
+  const low = values.reduce((a, b) => Math.min(a, b), Infinity);
+  const high = values.reduce((a, b) => Math.max(a, b), -Infinity);
+  const step = niceStep((high - low) / HEAT_STRIP_STEPS);
   const decimals = Math.max(0, -Math.floor(Math.log10(step)));
   const countKey = count ?? unusedKey(rows, 'count');
   const cells = new Map<string, Record<string, unknown>>();
