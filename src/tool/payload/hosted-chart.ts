@@ -44,6 +44,7 @@ const NOT_A_COUNT = /(^|[_\s-])(id|code|status|year|zip)$|[a-z](Id|Code|Status|Y
 /** More cells than this (range over the smallest gap) would be hairlines: the values go onto equal steps. */
 const HEAT_STRIP_MAX_CELLS = 100;
 const HEAT_STRIP_STEPS = 30;
+const TREEMAP = 'treemap-chart';
 const MODEL = new Set([
   'partial-dependence-chart',
   'bias-variance-tradeoff-chart',
@@ -168,6 +169,7 @@ export function hostedChartPayload(
   if (id === ARC) return arcPayload(type, fields, rows);
   if (id === DOT_STRIP) return dotStripPayload(type, fields, rows);
   if (id === HEAT_STRIP) return heatStripPayload(type, fields, rows);
+  if (id === TREEMAP) return treemapPayload(id, type, fields, rows);
   if (GRID.has(id)) return gridPayload(type, fields, rows);
   if (POINTS.has(id) || MODEL.has(id)) return pointPayload(type, fields, rows);
   return seriesPayload(id, type, fields, rows);
@@ -195,6 +197,36 @@ function seriesPayload(
     xAxe: [x],
     yAxe: [y],
     ...(series ? { groupBy: [series] } : {}),
+    data,
+  };
+}
+
+/**
+ * Without a second category, one tile per label, as any labelled chart. With
+ * one, a card per series value with a tile per label inside: the widget takes
+ * the card from groupBy and nests tiles only by a subgroup field, so groupBy
+ * alone would draw one tile per card and lose the labels.
+ */
+function treemapPayload(
+  id: string,
+  chartType: string,
+  fields: Record<string, string>,
+  rows: Record<string, unknown>[],
+): unknown | null {
+  const series = present(rows, fields.series);
+  const label = present(rows, fields.x ?? fields.label) ?? inferAxis(rows, 'label', series);
+  if (!series || !label || series === label) return seriesPayload(id, chartType, fields, rows);
+  const y = present(rows, fields.y ?? fields.metric) ?? inferAxis(rows, 'number');
+  if (!y || y === label || y === series) return null;
+  const data = summed(rows, label, y, series);
+  if (!data) return null;
+  return {
+    chartType,
+    name: id,
+    xAxe: [series],
+    yAxe: [y],
+    groupBy: [series],
+    subgroup: label,
     data,
   };
 }

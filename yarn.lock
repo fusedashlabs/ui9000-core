@@ -364,6 +364,7 @@ __metadata:
     zod: "npm:4.6.7"
   bin:
     ui9000-workspace: ./bin/ui9000-workspace-server.mjs
+    ui9000-workspace-host: ./bin/ui9000-workspace-host.mjs
     ui9000-workspace-server: ./bin/ui9000-workspace-server.mjs
   languageName: unknown
   linkType: soft
