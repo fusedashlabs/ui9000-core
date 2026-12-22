@@ -155,6 +155,7 @@ describe('chart roles', () => {
     expect(drawings?.family.id).toBe('flow');
     expect(drawings?.alternatives.map((role) => role.id)).toEqual([
       'flow-sankey-chart',
+      'advanced-sankey-chart',
       'chord-flow-chart',
       'chord-network-chart',
     ]);
@@ -243,6 +244,17 @@ describe('chart roles', () => {
     )?.when;
     expect(when).toContain('an order of their own');
     expect(when).toContain('stay the network graph');
+  });
+
+  it('puts the advanced sankey in the flow family as an alternative, for steps that are columns of the same rows', () => {
+    expect(drawingsFor('advanced-sankey-chart')).toBeUndefined();
+    expect(familiesForChart('advanced-sankey-chart').map((family) => family.id)).toEqual(['flow']);
+    expect(CHART_ROLES['advanced-sankey-chart'].chartTypeKeys).toEqual(['advancedSankeyChart', 'columnSankeyChart']);
+    const when = CHART_FAMILIES.find((family) => family.id === 'flow')?.alternatives.find(
+      (alt) => alt.id === 'advanced-sankey-chart',
+    )?.when;
+    expect(when).toContain('different columns of the same rows');
+    expect(when).toContain('stay the flow sankey');
   });
 
   it('puts the goals perimeter in the graph family as an alternative, not a main or a new family', () => {

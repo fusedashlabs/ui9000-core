@@ -33,6 +33,7 @@ const LABEL_X = new Set([
 const POINTS = new Set(['scatter-plot-chart', 'bubble-chart']);
 const GRID = new Set(['matrix-chart', 'punchcard-chart']);
 const FLOW = new Set(['sankey-chart', 'flow-sankey-chart', 'chord-flow-chart', 'chord-network-chart']);
+const ADVANCED_SANKEY = 'advanced-sankey-chart';
 const ARC = 'arc-diagram-chart';
 const DOT_STRIP = 'dot-strip-chart';
 const HEAT_STRIP = 'heat-strip-chart';
@@ -97,7 +98,7 @@ export function dataRolesForChart(id: string): CatalogDataRole[] {
       { id: 'series', required: false },
     ];
   }
-  if (FLOW.has(id)) {
+  if (FLOW.has(id) || id === ADVANCED_SANKEY) {
     return [
       { id: 'source', required: true },
       { id: 'target', required: true },
@@ -165,6 +166,7 @@ export function hostedChartPayload(
   const type = resolveChartType(id, chartType, fields, rows);
   if (id === 'box-plot-chart') return boxPayload(type, fields, rows);
   if (id === 'parallel-coordinates-chart') return parallelPayload(type, fields, rows);
+  if (id === ADVANCED_SANKEY) return advancedSankeyPayload(type, fields, rows);
   if (FLOW.has(id)) return flowPayload(type, fields, rows);
   if (id === ARC) return arcPayload(type, fields, rows);
   if (id === DOT_STRIP) return dotStripPayload(type, fields, rows);
@@ -285,6 +287,53 @@ function flowPayload(
     yAxe: [value],
     groupBy: [target],
     data: summed(rows, source, value, target) ?? rows,
+  };
+}
+
+/** A step with more distinct values than this is an identifier, not a column of nodes. */
+const ADVANCED_SANKEY_MAX_VALUES = 30;
+/** The most columns drawn; the widget's header has room for about this many pickers. */
+const ADVANCED_SANKEY_MAX_COLUMNS = 6;
+/** Values the widget draws grey: the bucket that is not one of the named steps. */
+const MUTED_VALUE = /^(other|others|unknown|n\/a)$/i;
+
+/**
+ * Every category column is a step, in the order the rows have them, and the value is the measure: the widget joins
+ * each column to the next and sums repeated pairs itself. The bound source and target are always steps; other
+ * category columns join them unless they hold too many distinct values to be nodes.
+ */
+function advancedSankeyPayload(
+  chartType: string,
+  fields: Record<string, string>,
+  rows: Record<string, unknown>[],
+): unknown | null {
+  const source = present(rows, fields.source) ?? inferAxis(rows, 'label');
+  const target = present(rows, fields.target) ?? inferAxis(rows, 'label', source);
+  const value = present(rows, fields.y) ?? inferAxis(rows, 'number');
+  if (!source || !target || !value || source === target || value === source || value === target) return null;
+  const steps = Object.keys(rows[0]!).filter((key) => {
+    if (key === value) return false;
+    if (key === source || key === target) return true;
+    const numeric = rows.some((row) => Number.isFinite(Number(row[key])) && row[key] !== '');
+    if (numeric) return false;
+    return new Set(rows.map((row) => String(row[key] ?? '').trim())).size <= ADVANCED_SANKEY_MAX_VALUES;
+  });
+  if (steps.length < 2) return null;
+  const arrangeBy = steps.slice(0, ADVANCED_SANKEY_MAX_COLUMNS);
+  const muted = new Set<string>();
+  for (const row of rows) {
+    for (const key of arrangeBy) {
+      const cell = String(row[key] ?? '').trim();
+      if (MUTED_VALUE.test(cell)) muted.add(cell);
+    }
+  }
+  return {
+    chartType,
+    name: chartType,
+    arrangeBy,
+    display: [value],
+    ...(muted.size ? { mutedValues: [...muted] } : {}),
+    data: rows,
   };
 }
 

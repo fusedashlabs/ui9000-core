@@ -1488,6 +1488,61 @@ describe('heat-strip-chart payload: count column names and large columns', () =>
   });
 });
 
+describe('advanced-sankey-chart payload', () => {
+  const BINDS = [
+    { role: 'source', field: 'channel' },
+    { role: 'target', field: 'segment' },
+    { role: 'y', field: 'accounts' },
+  ];
+  const ROWS = [
+    { channel: 'Web', segment: 'New', plan: 'Pro', outcome: 'Renewed', accounts: 120 },
+    { channel: 'Web', segment: 'New', plan: 'Pro', outcome: 'Other', accounts: 30 },
+    { channel: 'Partner', segment: 'Returning', plan: 'Team', outcome: 'Renewed', accounts: 60 },
+  ];
+
+  it('sends every category column as a step, in the order of the rows, and the value as the measure', () => {
+    const payload = workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', BINDS, ROWS) as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({
+      chartType: 'advancedSankeyChart',
+      arrangeBy: ['channel', 'segment', 'plan', 'outcome'],
+      display: ['accounts'],
+      mutedValues: ['Other'],
+    });
+    // the widget sums repeated pairs itself, so the rows stay as they came
+    expect(payload.data).toEqual(ROWS);
+  });
+
+  it('leaves out a text column with too many distinct values, an id rather than a step', () => {
+    const rows = Array.from({ length: 40 }, (_, i) => ({ order_id: `o-${i}`, channel: i % 2 ? 'Web' : 'Store', segment: i % 3 ? 'New' : 'Old', accounts: 1 }));
+    const payload = workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload.arrangeBy).toEqual(['channel', 'segment']);
+  });
+
+  it('keeps a bound step even when it has many values, and leaves out numeric columns', () => {
+    const rows = Array.from({ length: 40 }, (_, i) => ({ channel: `c-${i}`, segment: 'New', year: 2020 + (i % 3), accounts: 1 }));
+    const payload = workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload.arrangeBy).toEqual(['channel', 'segment']);
+    expect(payload).not.toHaveProperty('mutedValues');
+  });
+
+  it('is nothing when there are not two steps and a value', () => {
+    expect(
+      workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', [{ role: 'source', field: 'a' }, { role: 'target', field: 'a' }, { role: 'y', field: 'n' }], [
+        { a: 'x', n: 1 },
+      ]),
+    ).toBeNull();
+  });
+});
+
 describe('dot-strip-chart payload', () => {
   const DOT_BINDS = [
     { role: 'x', field: 'month' },

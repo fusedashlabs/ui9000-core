@@ -51,6 +51,17 @@ describe('discussChart', () => {
     expect(chartNamedByWords('Show who links to whom as a chord network.')).toBe('chord-network-chart');
   });
 
+  it('names the advanced sankey by its words and its chartType keys, and leaves a plain sankey alone', () => {
+    expect(resolveChartName('advanced sankey')).toBe('advanced-sankey-chart');
+    expect(resolveChartName('advancedSankeyChart')).toBe('advanced-sankey-chart');
+    expect(resolveChartName('columnSankeyChart')).toBe('advanced-sankey-chart');
+    expect(chartNamedByWords('Show how accounts split by channel, plan and outcome as an advanced sankey.')).toBe(
+      'advanced-sankey-chart',
+    );
+    expect(resolveChartName('sankey')).toBe('sankey-chart');
+    expect(resolveChartName('flow sankey')).toBe('flow-sankey-chart');
+  });
+
   it('names the heat strip by its words and its chartType key', () => {
     expect(resolveChartName('heat strip')).toBe('heat-strip-chart');
     expect(resolveChartName('heatStripChart')).toBe('heat-strip-chart');
