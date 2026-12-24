@@ -1516,7 +1516,12 @@ describe('advanced-sankey-chart payload', () => {
   });
 
   it('leaves out a text column with too many distinct values, an id rather than a step', () => {
-    const rows = Array.from({ length: 40 }, (_, i) => ({ order_id: `o-${i}`, channel: i % 2 ? 'Web' : 'Store', segment: i % 3 ? 'New' : 'Old', accounts: 1 }));
+    const rows = Array.from({ length: 40 }, (_, i) => ({
+      order_id: `o-${i}`,
+      channel: i % 2 ? 'Web' : 'Store',
+      segment: i % 3 ? 'New' : 'Old',
+      accounts: 1,
+    }));
     const payload = workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', BINDS, rows) as Record<
       string,
       unknown
@@ -1525,7 +1530,12 @@ describe('advanced-sankey-chart payload', () => {
   });
 
   it('keeps a bound step even when it has many values, and leaves out numeric columns', () => {
-    const rows = Array.from({ length: 40 }, (_, i) => ({ channel: `c-${i}`, segment: 'New', year: 2020 + (i % 3), accounts: 1 }));
+    const rows = Array.from({ length: 40 }, (_, i) => ({
+      channel: `c-${i}`,
+      segment: 'New',
+      year: 2020 + (i % 3),
+      accounts: 1,
+    }));
     const payload = workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', BINDS, rows) as Record<
       string,
       unknown
@@ -1534,12 +1544,35 @@ describe('advanced-sankey-chart payload', () => {
     expect(payload).not.toHaveProperty('mutedValues');
   });
 
+  it('keeps a category column whose missing cells are null, not numbers', () => {
+    const rows = ROWS.map((row, i) => ({ ...row, plan: i === 1 ? null : row.plan }));
+    const payload = workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload.arrangeBy).toEqual(['channel', 'segment', 'plan', 'outcome']);
+  });
+
+  it('keeps the bound steps when the cap of six columns is reached before them', () => {
+    const rows = [
+      { a: 'a', b: 'b', c: 'c', d: 'd', e: 'e', f: 'f', channel: 'Web', segment: 'New', accounts: 5 },
+      { a: 'a', b: 'b', c: 'c', d: 'd', e: 'e', f: 'f', channel: 'Store', segment: 'Old', accounts: 3 },
+    ];
+    const payload = workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', BINDS, rows) as Record<
+      string,
+      unknown
+    >;
+    expect(payload.arrangeBy).toEqual(['a', 'b', 'c', 'd', 'channel', 'segment']);
+  });
+
   it('is nothing when there are not two steps and a value', () => {
-    expect(
-      workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', [{ role: 'source', field: 'a' }, { role: 'target', field: 'a' }, { role: 'y', field: 'n' }], [
-        { a: 'x', n: 1 },
-      ]),
-    ).toBeNull();
+    const binds = [
+      { role: 'source', field: 'a' },
+      { role: 'target', field: 'a' },
+      { role: 'y', field: 'n' },
+    ];
+    const rows = [{ a: 'x', n: 1 }];
+    expect(workspaceWidgetPayload('advanced-sankey-chart', 'advancedSankeyChart', binds, rows)).toBeNull();
   });
 });
 

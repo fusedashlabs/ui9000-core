@@ -311,15 +311,17 @@ function advancedSankeyPayload(
   const target = present(rows, fields.target) ?? inferAxis(rows, 'label', source);
   const value = present(rows, fields.y) ?? inferAxis(rows, 'number');
   if (!source || !target || !value || source === target || value === source || value === target) return null;
-  const steps = Object.keys(rows[0]!).filter((key) => {
+  const numeric = new Set(numericKeys(rows));
+  const bound = new Set([source, target]);
+  // the bound steps always stay; the other category columns fill what is left of the cap, in row order
+  let room = ADVANCED_SANKEY_MAX_COLUMNS - bound.size;
+  const arrangeBy = Object.keys(rows[0]!).filter((key) => {
     if (key === value) return false;
-    if (key === source || key === target) return true;
-    const numeric = rows.some((row) => Number.isFinite(Number(row[key])) && row[key] !== '');
-    if (numeric) return false;
-    return new Set(rows.map((row) => String(row[key] ?? '').trim())).size <= ADVANCED_SANKEY_MAX_VALUES;
+    if (bound.has(key)) return true;
+    if (room <= 0 || numeric.has(key) || distinct(rows, key) > ADVANCED_SANKEY_MAX_VALUES) return false;
+    room -= 1;
+    return true;
   });
-  if (steps.length < 2) return null;
-  const arrangeBy = steps.slice(0, ADVANCED_SANKEY_MAX_COLUMNS);
   const muted = new Set<string>();
   for (const row of rows) {
     for (const key of arrangeBy) {

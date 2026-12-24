@@ -246,7 +246,7 @@ export const CHART_ROLES = {
     role: 'Trace how much flows through columns that are different dimensions of the same rows, each of which the viewer can swap or filter.',
     data: 'One category column per step, in order, and a value. Two to five category columns; a value such as Other or Unknown is drawn grey.',
     columns: 'channel,segment,plan,outcome,accounts\nWeb,New,Pro,Renewed,120\nWeb,New,Pro,Lost,30\nWeb,Returning,Team,Renewed,60\nPartner,New,Team,Other,25',
-    visual: 'Node columns, each with a dimension picker and an All filter above it. Bars with a gradient, captioned with share and value, joined by translucent ribbons. Other and Lost nodes and the flows into them are grey.',
+    visual: 'Node columns, each with a dimension picker and an All filter above it. Bars with a gradient, captioned with share and value, joined by translucent ribbons. Other and Unknown nodes and the flows into them are grey.',
   },
   'chord-flow-chart': {
     id: 'chord-flow-chart',
