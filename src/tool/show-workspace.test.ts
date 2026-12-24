@@ -2216,6 +2216,31 @@ describe('show_workspace fail-closed', () => {
     expect(widget.data).toHaveLength(6);
   });
 
+  it('draws a named advanced sankey with every category column as a step and the value as the measure', async () => {
+    const channel = memoryChannel();
+    const result = await handleShowWorkspace(
+      {
+        intent: 'comparison',
+        requestedChart: 'advanced sankey',
+        utterance: 'show how accounts split by channel, segment, plan and outcome as an advanced sankey',
+        csv: CHART_ROLES['advanced-sankey-chart'].columns,
+      },
+      context({ signDataLink: channel.signDataLink, loadDataset: channel.loadDataset }),
+    );
+    expect(isDrawn(result)).toBe(true);
+    if (!isDrawn(result)) return;
+    expect(result.spec.component).toBe('advanced-sankey-chart');
+    expect(result.chartType).toBe('advancedSankeyChart');
+    const widget = (await readViaHandle(result.spec, channel.readDataLink)) as Record<string, unknown>;
+    expect(widget).toMatchObject({
+      chartType: 'advancedSankeyChart',
+      arrangeBy: ['channel', 'segment', 'plan', 'outcome'],
+      display: ['accounts'],
+      mutedValues: ['Other'],
+    });
+    expect(widget.data).toHaveLength(4);
+  });
+
   it('nests a named treemap by a place column once the category column is the tile label', async () => {
     const channel = memoryChannel();
     const result = await handleShowWorkspace(

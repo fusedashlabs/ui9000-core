@@ -240,6 +240,14 @@ export const CHART_ROLES = {
     columns: 'channel,step,outcome,users\nWeb,Signup,Paid,120\nWeb,Signup,Churned,80\nStore,Signup,Paid,60',
     visual: 'Stage columns joined by severity-coloured ribbons. Each node shows its count and share.',
   },
+  'advanced-sankey-chart': {
+    id: 'advanced-sankey-chart',
+    chartTypeKeys: ['advancedSankeyChart', 'columnSankeyChart'],
+    role: 'Trace how much flows through columns that are different dimensions of the same rows, each of which the viewer can swap or filter.',
+    data: 'One category column per step, in order, and a value. Two to five category columns; a value such as Other or Unknown is drawn grey.',
+    columns: 'channel,segment,plan,outcome,accounts\nWeb,New,Pro,Renewed,120\nWeb,New,Pro,Lost,30\nWeb,Returning,Team,Renewed,60\nPartner,New,Team,Other,25',
+    visual: 'Node columns, each with a dimension picker and an All filter above it. Bars with a gradient, captioned with share and value, joined by translucent ribbons. Other and Unknown nodes and the flows into them are grey.',
+  },
   'chord-flow-chart': {
     id: 'chord-flow-chart',
     chartTypeKeys: ['chordFlowChart'],
@@ -577,6 +585,10 @@ export const CHART_FAMILIES = [
       {
         id: 'flow-sankey-chart',
         when: 'The flow passes through three or more stages, such as cause to impact.',
+      },
+      {
+        id: 'advanced-sankey-chart',
+        when: 'The steps are different columns of the same rows (channel, segment, plan, outcome), and the reading is how a total splits column by column, with each column open to a filter or another dimension. Stages that are one chain of causes stay the flow sankey; two columns stay the sankey.',
       },
       {
         id: 'chord-flow-chart',

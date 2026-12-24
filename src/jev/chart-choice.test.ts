@@ -61,7 +61,13 @@ describe('markChoiceRequest with the host catalog', () => {
           catalogIds,
         }),
       );
-    expect(ask()).toEqual(['sankey-chart', 'flow-sankey-chart', 'chord-flow-chart', 'chord-network-chart']);
+    expect(ask()).toEqual([
+      'sankey-chart',
+      'flow-sankey-chart',
+      'advanced-sankey-chart',
+      'chord-flow-chart',
+      'chord-network-chart',
+    ]);
     expect(ask(new Set(['sankey-chart', 'chord-flow-chart']))).toEqual(['sankey-chart', 'chord-flow-chart']);
   });
 });
